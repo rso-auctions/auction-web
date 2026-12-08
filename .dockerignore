@@ -1,0 +1,5 @@
+# The image packs the built app only (docker/Dockerfile).
+*
+!docker/default.conf
+!docker/security-headers.conf
+!dist/auction-web/browser

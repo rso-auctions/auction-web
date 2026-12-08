@@ -1,0 +1,55 @@
+# Defaults shared by all environments. values-dev.yaml and values-prod.yaml override what differs.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/rso-auctions/auction-web
+  # Required. CD sets it to the commit SHA of the built image; there is no "latest" fallback.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Only needed if the GHCR package is private, e.g. [{name: ghcr-pull}].
+imagePullSecrets: []
+
+# The gateway (platform chart edge) routes / of every tenant host to this Service.
+service:
+  type: ClusterIP
+  port: 8080
+
+# The app's config.json, rendered into a ConfigMap.
+config:
+  keycloak:
+    # Empty: Keycloak on the base domain of the app's host, as the gateway routes it (https://avto.auctions.x →
+    # https://auctions.x/auth). Set it only if Keycloak lives elsewhere.
+    url: ""
+    realm: rso-auctions
+    clientId: auction-web
+  # Name and accent colour (#rrggbb, carries white text) per tenant id. A tenant without an entry still works, with
+  # its id as name and the default colour. Which tenants exist is decided by the gateway's hosts, not here.
+  tenants:
+    avto:
+      name: Avto dražbe
+      accent: "#0f5b45"
+    tech:
+      name: Tech dražbe
+      accent: "#4b36c4"
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 64Mi
+
+probes:
+  liveness:
+    periodSeconds: 10
+    failureThreshold: 3
+    timeoutSeconds: 2
+  readiness:
+    periodSeconds: 5
+    failureThreshold: 2
+    timeoutSeconds: 2
+
+# Seconds a terminating pod keeps serving, so the endpoint is removed from the Service before it stops.
+preStopSleepSeconds: 5

@@ -1,0 +1,16 @@
+# The app's runtime configuration (src/app/core/config/app-config.ts). Mounted as a directory, so a changed
+# ConfigMap reaches the running pods within about a minute (kubelet sync) without a restart; browsers read it on
+# their next page load.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "auction-web.fullname" . }}
+  labels:
+    {{- include "auction-web.labels" . | nindent 4 }}
+data:
+  config.json: |
+    {{- $keycloak := dict "realm" .Values.config.keycloak.realm "clientId" .Values.config.keycloak.clientId }}
+    {{- with .Values.config.keycloak.url }}
+    {{- $_ := set $keycloak "url" . }}
+    {{- end }}
+    {{- dict "keycloak" $keycloak "tenants" .Values.config.tenants | toPrettyJson | nindent 4 }}

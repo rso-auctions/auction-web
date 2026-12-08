@@ -1,0 +1,6 @@
+# Production environment: AKS cluster, image from GHCR.
+
+replicaCount: 2
+
+image:
+  pullPolicy: IfNotPresent

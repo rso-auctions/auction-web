@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["replicaCount", "image", "service", "config", "resources", "probes", "preStopSleepSeconds"],
+  "additionalProperties": false,
+  "properties": {
+    "replicaCount": { "type": "integer", "minimum": 1 },
+    "image": {
+      "type": "object",
+      "required": ["repository", "tag", "pullPolicy"],
+      "additionalProperties": false,
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string" },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }
+    },
+    "service": {
+      "type": "object",
+      "required": ["type", "port"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      }
+    },
+    "config": {
+      "type": "object",
+      "required": ["keycloak", "tenants"],
+      "additionalProperties": false,
+      "properties": {
+        "keycloak": {
+          "type": "object",
+          "required": ["url", "realm", "clientId"],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "description": "Keycloak's base URL ending with /auth; empty for the base domain of the app's host.",
+              "type": "string",
+              "pattern": "^$|^https?://[^\\s/]+/auth$"
+            },
+            "realm": { "type": "string", "minLength": 1 },
+            "clientId": { "type": "string", "minLength": 1 }
+          }
+        },
+        "tenants": {
+          "description": "Branding per tenant id; the ids follow the services' rule.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z]([a-z0-9_]{0,29}[a-z0-9])?$" },
+          "additionalProperties": {
+            "type": "object",
+            "required": ["name", "accent"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+              "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+            }
+          }
+        }
+      }
+    },
+    "resources": { "type": "object" },
+    "probes": {
+      "type": "object",
+      "required": ["liveness", "readiness"],
+      "properties": {
+        "liveness": { "type": "object" },
+        "readiness": { "type": "object" }
+      }
+    },
+    "preStopSleepSeconds": { "type": "integer", "minimum": 0, "maximum": 25 }
+  }
+}

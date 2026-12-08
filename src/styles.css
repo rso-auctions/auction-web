@@ -1,0 +1,126 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/*
+  Design tokens. One family, Archivo, with its width axis doing the work: lot titles and the house name set wide
+  (font-stretch 125%), figures that change (prices, countdowns) set narrow and heavy like a sale-room board, body
+  text at normal width. The tenant's accent comes from config.json at runtime (--tenant-accent on <html>).
+*/
+:root {
+  --tenant-accent: #23408e;
+  --paper: #eef0f3;
+  --surface: #ffffff;
+  --ink: #17202b;
+  --slate: #566170;
+  --rule: #d3d8df;
+  --soon: #8a5a00;
+  --soon-wash: #f6e7c4;
+  --danger: #a3261b;
+  --accent-ink: var(--tenant-accent);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #13171d;
+    --surface: #1b2028;
+    --ink: #e7eaee;
+    --slate: #9ba5b2;
+    --rule: #2c333d;
+    --soon: #f0b649;
+    --soon-wash: #3a2c10;
+    --danger: #f08a7e;
+    --accent-ink: color-mix(in oklab, var(--tenant-accent) 45%, white);
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
+  --color-rule: var(--rule);
+  --color-soon: var(--soon);
+  --color-soon-wash: var(--soon-wash);
+  --color-danger: var(--danger);
+  --color-accent: var(--tenant-accent);
+  --color-accent-ink: var(--accent-ink);
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent-ink);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+@layer components {
+  /* Lot titles and the house name: wide and heavy, tight leading. */
+  .type-wide {
+    font-stretch: 125%;
+    font-weight: 780;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  /* Prices and countdowns: narrow, heavy, figures of equal width so a ticking clock does not jitter. */
+  .type-figure {
+    font-stretch: 75%;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-stretch: 100%;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  .button-primary {
+    background: var(--tenant-accent);
+    color: #fff;
+  }
+
+  .button-primary:hover {
+    background: color-mix(in oklab, var(--tenant-accent) 85%, black);
+  }
+
+  .button-quiet {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+
+  .button-quiet:hover {
+    background: var(--surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

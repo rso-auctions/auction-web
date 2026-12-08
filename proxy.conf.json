@@ -1,0 +1,10 @@
+{
+  "/catalog/api": {
+    "target": "http://localhost:8081",
+    "headers": { "X-Tenant-Id": "avto" }
+  },
+  "/auction/api": {
+    "target": "http://localhost:8082",
+    "headers": { "X-Tenant-Id": "avto" }
+  }
+}

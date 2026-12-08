@@ -1,0 +1,5 @@
+# Development environment: local kind cluster. The image is built locally and loaded with `kind load`.
+
+image:
+  tag: dev
+  pullPolicy: Never
