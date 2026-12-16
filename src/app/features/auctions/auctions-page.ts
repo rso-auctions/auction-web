@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Clock, formatRemaining } from '../../core/time/clock';
+import { Clock, formatRemaining, formatRemainingInDays } from '../../core/time/clock';
 import { TENANT } from '../../core/tenant/tenant';
 import { AuctionStatus, AuctionsApi, AuctionSummary } from './auctions.api';
 
@@ -18,6 +18,8 @@ const STATUS_LABELS: Record<AuctionStatus, string> = {
 interface AuctionRow extends AuctionSummary {
   statusLabel: string;
   remaining: string | null;
+  /** The same in days ("3 dni 4 h"), for the featured auction. */
+  remainingInDays: string | null;
   endingSoon: boolean;
 }
 
@@ -28,28 +30,37 @@ interface AuctionRow extends AuctionSummary {
   template: `
     <section aria-labelledby="lot-heading" class="pt-12 pb-14 sm:pt-20 sm:pb-20">
       @if (featured(); as lot) {
-        <p class="mb-4 text-slate">Se konča najprej</p>
-        <h1 id="lot-heading" class="type-wide max-w-4xl text-4xl sm:text-6xl">
-          <a
-            [routerLink]="['/katalog', lot.itemId]"
-            class="hover:underline hover:decoration-accent-ink"
-            >{{ lot.title }}</a
-          >
-        </h1>
-        <dl class="mt-10 flex flex-wrap gap-x-16 gap-y-8">
-          <div>
-            <dt class="mb-2 text-slate">Trenutna cena</dt>
-            <dd class="type-figure text-5xl sm:text-7xl">
-              {{ lot.currentPrice | currency: lot.currency }}
-            </dd>
-          </div>
-          <div>
-            <dt class="mb-2 text-slate">Do konca</dt>
-            <dd class="type-figure text-5xl sm:text-7xl" [class.text-soon]="lot.endingSoon">
-              <time [attr.datetime]="lot.endsAt">{{ lot.remaining ?? 'Zaključuje se' }}</time>
-            </dd>
-          </div>
-        </dl>
+        <div class="rounded-2xl border border-rule bg-surface p-6 sm:p-10">
+          <p class="mb-3 text-slate">Se konča najprej</p>
+          <h1 id="lot-heading" class="type-wide max-w-3xl text-3xl sm:text-4xl">
+            <a
+              [routerLink]="['/katalog', lot.itemId]"
+              class="hover:underline hover:decoration-accent-ink"
+              >{{ lot.title }}</a
+            >
+          </h1>
+          <dl class="mt-8 flex flex-wrap gap-x-14 gap-y-6">
+            <div>
+              <dt class="mb-1 text-slate">Trenutna cena</dt>
+              <dd class="type-figure text-3xl sm:text-4xl">
+                {{ lot.currentPrice | currency: lot.currency }}
+              </dd>
+            </div>
+            <div>
+              <dt class="mb-1 text-slate">Do konca dražbe</dt>
+              <dd class="type-figure text-3xl sm:text-4xl" [class.text-soon]="lot.endingSoon">
+                <time [attr.datetime]="lot.endsAt">{{ lot.remainingInDays }}</time>
+              </dd>
+              <dd class="mt-2 text-slate">
+                Konec
+                <time [attr.datetime]="lot.endsAt">{{
+                  lot.endsAt | date: "EEEE, d. M. y 'ob' H.mm"
+                }}</time>
+              </dd>
+            </div>
+          </dl>
+          <a [routerLink]="['/katalog', lot.itemId]" class="button button-primary mt-8">Odpri dražbo</a>
+        </div>
       } @else {
         <h1 id="lot-heading" class="type-wide text-5xl sm:text-7xl">{{ tenant.name }}</h1>
         @if (rows().length > 0) {
@@ -115,6 +126,9 @@ interface AuctionRow extends AuctionSummary {
                 @if (row.status === 'ACTIVE' && row.remaining) {
                   <span class="sr-only">Do konca </span>
                   <time class="type-figure" [attr.datetime]="row.endsAt">{{ row.remaining }}</time>
+                } @else if (row.status === 'ACTIVE') {
+                  <!-- The end has passed; the auction closes once auction-service settles it. -->
+                  <time [attr.datetime]="row.endsAt">Zaključuje se</time>
                 } @else {
                   <time [attr.datetime]="row.endsAt">{{ row.endsAt | date: 'd. M. y' }}</time>
                 }
@@ -144,16 +158,19 @@ export default class AuctionsPage {
         ...auction,
         statusLabel: STATUS_LABELS[auction.status] ?? auction.status,
         remaining: auction.status === 'ACTIVE' ? formatRemaining(left) : null,
+        remainingInDays: auction.status === 'ACTIVE' ? formatRemainingInDays(left) : null,
         endingSoon: auction.status === 'ACTIVE' && left > 0 && left < ENDING_SOON_MS,
       };
     });
   });
 
-  /** The list comes sorted with running auctions first, soonest end first. */
-  protected readonly featured = computed(() => {
-    const first = this.rows()[0];
-    return first?.status === 'ACTIVE' ? first : null;
-  });
+  /**
+   * The running auction that ends first (the list comes sorted with running auctions first, soonest end first). One
+   * whose end has passed is left out: it is closing, not ending soon.
+   */
+  protected readonly featured = computed(
+    () => this.rows().find((row) => row.status === 'ACTIVE' && row.remaining !== null) ?? null,
+  );
 
   /** "Dražimo v kategorijah Vozila, Elektronika in Umetnine"; nothing if catalog-service has none or is down. */
   protected readonly categoryNames = computed(() => {

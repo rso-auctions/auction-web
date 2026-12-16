@@ -74,6 +74,17 @@ describe('AuctionsPage', () => {
     expect(page.querySelectorAll('li')).toHaveLength(2);
   });
 
+  it('skips an auction whose end has passed, which shows as closing in the list', async () => {
+    const page = await respond([
+      auction({ title: 'Volkswagen Golf 1.6 TDI, 2014', endsAt: inMinutes(-5) }),
+      auction({ title: 'Vespa Primavera 125, 2021', endsAt: inMinutes(60 * 30) }),
+    ]);
+
+    expect(page.querySelector('h1')?.textContent).toContain('Vespa Primavera 125, 2021');
+    expect(page.querySelectorAll('dd')[1]?.textContent).toContain('1 dan 6 h');
+    expect(page.querySelectorAll('li')[0]?.textContent).toContain('Zaključuje se');
+  });
+
   it('shows the house name when no auction is running', async () => {
     const page = await respond([auction({ status: 'SCHEDULED', endsAt: inMinutes(600) })]);
 
