@@ -33,6 +33,10 @@ config:
     tech:
       name: Tech dražbe
       accent: "#4b36c4"
+    # Premium tenant: its own services in the namespace tenant-premium (platform), the same web app.
+    premium:
+      name: Premium dražbe
+      accent: "#7a4b00"
 
 resources:
   requests:
