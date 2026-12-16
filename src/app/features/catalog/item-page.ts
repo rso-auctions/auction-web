@@ -27,7 +27,7 @@ import { STATUS_LABELS } from './catalog-status';
       @if (item.value(); as lot) {
         <article aria-labelledby="item-heading" class="pt-10 sm:pt-16">
           <p class="mb-4 text-slate">{{ lot.category.name }}</p>
-          <h1 id="item-heading" class="type-wide max-w-3xl text-3xl sm:text-4xl">
+          <h1 id="item-heading" class="type-wide max-w-3xl text-2xl sm:text-3xl">
             {{ lot.title }}
           </h1>
 
@@ -35,13 +35,13 @@ import { STATUS_LABELS } from './catalog-status';
             <dl class="mt-8 flex flex-wrap gap-x-14 gap-y-6">
               <div>
                 <dt class="mb-1 text-slate">Trenutna cena</dt>
-                <dd class="type-figure text-3xl sm:text-4xl">
+                <dd class="type-figure text-2xl sm:text-3xl">
                   {{ running.currentPrice | currency: running.currency }}
                 </dd>
               </div>
               <div>
                 <dt class="mb-1 text-slate">Do konca dražbe</dt>
-                <dd class="type-figure text-3xl sm:text-4xl">
+                <dd class="type-figure text-2xl sm:text-3xl">
                   <time [attr.datetime]="running.endsAt">{{
                     running.remaining ?? 'Zaključuje se'
                   }}</time>
@@ -92,7 +92,7 @@ import { STATUS_LABELS } from './catalog-status';
         </article>
       } @else {
         <section class="pt-16">
-          <h1 class="type-wide text-4xl">Predmeta ni v katalogu</h1>
+          <h1 class="type-wide text-2xl sm:text-3xl">Predmeta ni v katalogu</h1>
           <p class="mt-4 max-w-prose text-lg text-slate">
             Morda ga je prodajalec umaknil ali pa ga moderator še ni odobril.
           </p>

@@ -52,7 +52,7 @@ export function itemCount(n: number): string {
         maxlength="100"
         autocomplete="off"
         placeholder="Golf, vespa, radio …"
-        class="type-wide w-full border-b-2 border-ink bg-transparent pb-3 text-4xl placeholder:text-rule focus-visible:border-accent-ink focus-visible:outline-none sm:text-6xl"
+        class="type-wide w-full border-b-2 border-ink bg-transparent pb-2 text-xl placeholder:text-rule focus-visible:border-accent-ink focus-visible:outline-none sm:text-2xl"
         [value]="searchText()"
         (input)="onSearch($any($event.target).value)"
       />

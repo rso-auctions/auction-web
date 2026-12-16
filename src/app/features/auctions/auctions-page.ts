@@ -32,7 +32,7 @@ interface AuctionRow extends AuctionSummary {
       @if (featured(); as lot) {
         <div class="rounded-2xl border border-rule bg-surface p-6 sm:p-10">
           <p class="mb-3 text-slate">Se konča najprej</p>
-          <h1 id="lot-heading" class="type-wide max-w-3xl text-3xl sm:text-4xl">
+          <h1 id="lot-heading" class="type-wide max-w-3xl text-2xl sm:text-3xl">
             <a
               [routerLink]="['/katalog', lot.itemId]"
               class="hover:underline hover:decoration-accent-ink"
@@ -42,13 +42,13 @@ interface AuctionRow extends AuctionSummary {
           <dl class="mt-8 flex flex-wrap gap-x-14 gap-y-6">
             <div>
               <dt class="mb-1 text-slate">Trenutna cena</dt>
-              <dd class="type-figure text-3xl sm:text-4xl">
+              <dd class="type-figure text-2xl sm:text-3xl">
                 {{ lot.currentPrice | currency: lot.currency }}
               </dd>
             </div>
             <div>
               <dt class="mb-1 text-slate">Do konca dražbe</dt>
-              <dd class="type-figure text-3xl sm:text-4xl" [class.text-soon]="lot.endingSoon">
+              <dd class="type-figure text-2xl sm:text-3xl" [class.text-soon]="lot.endingSoon">
                 <time [attr.datetime]="lot.endsAt">{{ lot.remainingInDays }}</time>
               </dd>
               <dd class="mt-2 text-slate">
@@ -62,7 +62,7 @@ interface AuctionRow extends AuctionSummary {
           <a [routerLink]="['/katalog', lot.itemId]" class="button button-primary mt-8">Odpri dražbo</a>
         </div>
       } @else {
-        <h1 id="lot-heading" class="type-wide text-5xl sm:text-7xl">{{ tenant.name }}</h1>
+        <h1 id="lot-heading" class="type-wide text-2xl sm:text-3xl">{{ tenant.name }}</h1>
         @if (rows().length > 0) {
           <p class="mt-6 max-w-xl text-lg text-slate">
             Trenutno ni nobene dražbe v teku. Ko se katera začne, jo boste videli tukaj.
@@ -78,7 +78,7 @@ interface AuctionRow extends AuctionSummary {
     }
 
     <section aria-labelledby="all-heading">
-      <h2 id="all-heading" class="type-wide mb-4 text-2xl">Vse dražbe</h2>
+      <h2 id="all-heading" class="type-wide mb-4 text-xl">Vse dražbe</h2>
 
       @if (auctions.isLoading()) {
         <p class="py-8 text-slate">Nalagam dražbe …</p>
@@ -115,7 +115,7 @@ interface AuctionRow extends AuctionSummary {
               >
                 {{ row.statusLabel }}
               </span>
-              <span class="type-figure text-right text-xl">
+              <span class="type-figure text-right text-lg">
                 {{ row.currentPrice | currency: row.currency }}
               </span>
               <span
