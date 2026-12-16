@@ -28,7 +28,7 @@ interface AuctionRow extends AuctionSummary {
   imports: [CurrencyPipe, DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section aria-labelledby="lot-heading" class="pt-12 pb-14 sm:pt-20 sm:pb-20">
+    <section aria-labelledby="lot-heading" class="pt-12 pb-6 sm:pt-20 sm:pb-8">
       @if (featured(); as lot) {
         <div class="rounded-2xl border border-rule bg-surface p-6 sm:p-10">
           <p class="mb-3 text-slate">Se konča najprej</p>
