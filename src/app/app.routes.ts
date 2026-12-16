@@ -8,6 +8,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auctions/auctions-page'),
   },
   {
+    path: 'katalog',
+    title: 'Katalog',
+    loadComponent: () => import('./features/catalog/catalog-page'),
+  },
+  {
+    path: 'katalog/:id',
+    title: 'Predmet',
+    loadComponent: () => import('./features/catalog/item-page'),
+  },
+  {
     path: 'racun',
     title: 'Moj račun',
     canActivate: [signedInGuard],

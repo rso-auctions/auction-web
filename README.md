@@ -4,8 +4,9 @@ Web app of the [RSO Auctions](https://github.com/rso-auctions) platform: browsin
 Keycloak and, later, listing items, moderation, the live auction page and the user's bids. Every tenant (auction
 house) gets the same app on its own host, with its own name and colour.
 
-> Status: walking skeleton. Two pages: the auction list (public, from auction-service and catalog-service) and the
-> signed-in user's account, with sign-in through Keycloak. Helm chart and CI/CD to AKS are in place; the gateway
+> Status: browsing works. Pages: the auction list (public, from auction-service and catalog-service), the public
+> catalog with search and its item page (catalog-service over GraphQL) and the signed-in user's account, with
+> sign-in through Keycloak. Listing items and moderation are in the REST API but not yet in the app. Helm chart and CI/CD to AKS are in place; the gateway
 > serves the app on `/` of every tenant host.
 
 ## Tech stack
@@ -35,6 +36,7 @@ tenant header the gateway would set ([`proxy.conf.json`](proxy.conf.json)):
 | Path | Target |
 | --- | --- |
 | `/catalog/api/…` | catalog-service on `localhost:8081`, with `X-Tenant-Id: avto` |
+| `/catalog/graphql` | catalog-service on `localhost:8081`, with `X-Tenant-Id: avto` |
 | `/auction/api/…` | auction-service on `localhost:8082`, with `X-Tenant-Id: avto` |
 
 Start the services from their repositories with `./mvnw quarkus:dev`.
@@ -52,6 +54,24 @@ platform README for a `kcadm.sh` example).
 
 To try another tenant locally, change `localTenant` in `public/config.json` and `X-Tenant-Id` in
 `proxy.conf.json` together.
+
+## Pages
+
+| Path | Page | Data |
+| --- | --- | --- |
+| `/` | Auctions: the running auction that ends first, then all auctions; titles link to the item | `GET /auction/api/v1/auctions`, `GET /catalog/api/v1/categories` |
+| `/katalog` | Catalog: search by title, filter by category and status, 20 items a page | GraphQL `items`, `categories` |
+| `/katalog/:id` | Item: description, category, status; price and time left while in an auction | GraphQL `item`, plus the auction list |
+| `/racun` | Account of the signed-in user | Keycloak token |
+
+The catalog keeps its filter in the URL (`?q=golf&kategorija=VEHICLES&stanje=SOLD&stran=2`), so a search can be
+shared and the back button goes through earlier searches; typing waits 300 ms before it searches and replaces the
+URL instead of adding history entries. Unknown statuses and broken page numbers fall back to the defaults.
+
+GraphQL answers errors with HTTP 200 and an `errors` list; [`catalog.api.ts`](src/app/features/catalog/catalog.api.ts)
+turns those into a failed resource, so the page shows the same error box as for a service that is down. An item that
+is not public (draft, under review, another tenant's, unknown id) comes back as `null` and the page says it is not in
+the catalog. The bearer token is not sent to `/catalog/graphql`: the catalog is public.
 
 ## Sign-in
 
@@ -233,10 +253,11 @@ src/app
 │   └── time        Ticking clock and countdown format
 ├── features
 │   ├── auctions    Auction list page and its API calls
+│   ├── catalog     Catalog list and item pages, GraphQL queries
 │   └── account     Account page of the signed-in user
 ├── app.ts          Shell: header, navigation, sign-in and sign-out
 ├── app.config.ts   Providers
-└── app.routes.ts   Routes (/, /racun)
+└── app.routes.ts   Routes (/, /katalog, /katalog/:id, /racun)
 public              Static files: config.json, silent-check-sso.html
 docker              Dockerfile and nginx configuration
 helm/auction-web    Helm chart

@@ -1,4 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Clock, formatRemaining } from '../../core/time/clock';
 import { TENANT } from '../../core/tenant/tenant';
@@ -22,13 +23,19 @@ interface AuctionRow extends AuctionSummary {
 
 @Component({
   selector: 'app-auctions-page',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="lot-heading" class="pt-12 pb-14 sm:pt-20 sm:pb-20">
       @if (featured(); as lot) {
         <p class="mb-4 text-slate">Se konča najprej</p>
-        <h1 id="lot-heading" class="type-wide max-w-4xl text-4xl sm:text-6xl">{{ lot.title }}</h1>
+        <h1 id="lot-heading" class="type-wide max-w-4xl text-4xl sm:text-6xl">
+          <a
+            [routerLink]="['/katalog', lot.itemId]"
+            class="hover:underline hover:decoration-accent-ink"
+            >{{ lot.title }}</a
+          >
+        </h1>
         <dl class="mt-10 flex flex-wrap gap-x-16 gap-y-8">
           <div>
             <dt class="mb-2 text-slate">Trenutna cena</dt>
@@ -85,7 +92,11 @@ interface AuctionRow extends AuctionSummary {
             <li
               class="grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1 py-4 sm:grid-cols-[1fr_8rem_10rem_8rem]"
             >
-              <span class="font-semibold">{{ row.title }}</span>
+              <a
+                [routerLink]="['/katalog', row.itemId]"
+                class="font-semibold underline-offset-4 hover:underline hover:decoration-accent-ink"
+                >{{ row.title }}</a
+              >
               <span
                 class="order-3 text-sm sm:order-none"
                 [class.text-accent-ink]="row.status === 'ACTIVE'"

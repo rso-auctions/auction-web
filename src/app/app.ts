@@ -93,6 +93,7 @@ export class App {
 
   protected readonly links = [
     { path: '/', label: 'Dražbe' },
+    { path: '/katalog', label: 'Katalog' },
     { path: '/racun', label: 'Moj račun' },
   ];
 

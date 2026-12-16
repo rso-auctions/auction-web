@@ -4,6 +4,7 @@ import { registerLocaleData } from '@angular/common';
 import localeSl from '@angular/common/locales/sl';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TENANT } from '../../core/tenant/tenant';
 import AuctionsPage from './auctions-page';
 import { AuctionSummary } from './auctions.api';
@@ -31,6 +32,7 @@ describe('AuctionsPage', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: LOCALE_ID, useValue: 'sl' },
         { provide: TENANT, useValue: { id: 'avto', name: 'Avto dražbe', accent: '#0f5b45' } },
       ],
