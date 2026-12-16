@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { Title } from '@angular/platform-browser';
 import { TENANT } from '../../core/tenant/tenant';
 import { RouterLink } from '@angular/router';
-import { Clock, formatRemaining } from '../../core/time/clock';
+import { Clock, formatRemainingInDays } from '../../core/time/clock';
 import { AuctionsApi } from '../auctions/auctions.api';
 import { CatalogApi } from './catalog.api';
 import { STATUS_LABELS } from './catalog-status';
@@ -27,33 +27,34 @@ import { STATUS_LABELS } from './catalog-status';
       @if (item.value(); as lot) {
         <article aria-labelledby="item-heading" class="pt-10 sm:pt-16">
           <p class="mb-4 text-slate">{{ lot.category.name }}</p>
-          <h1 id="item-heading" class="type-wide max-w-4xl text-4xl sm:text-6xl">
+          <h1 id="item-heading" class="type-wide max-w-3xl text-3xl sm:text-4xl">
             {{ lot.title }}
           </h1>
 
           @if (auction(); as running) {
-            <dl class="mt-10 flex flex-wrap gap-x-16 gap-y-8">
+            <dl class="mt-8 flex flex-wrap gap-x-14 gap-y-6">
               <div>
-                <dt class="mb-2 text-slate">Trenutna cena</dt>
-                <dd class="type-figure text-5xl sm:text-7xl">
+                <dt class="mb-1 text-slate">Trenutna cena</dt>
+                <dd class="type-figure text-3xl sm:text-4xl">
                   {{ running.currentPrice | currency: running.currency }}
                 </dd>
               </div>
               <div>
-                <dt class="mb-2 text-slate">
-                  {{ running.status === 'ACTIVE' ? 'Do konca' : 'Konec dražbe' }}
-                </dt>
-                <dd class="type-figure text-5xl sm:text-7xl">
-                  @if (running.status === 'ACTIVE') {
-                    <time [attr.datetime]="running.endsAt">{{
-                      running.remaining ?? 'Zaključuje se'
-                    }}</time>
-                  } @else {
-                    <time [attr.datetime]="running.endsAt">{{
-                      running.endsAt | date: 'd. M.'
-                    }}</time>
-                  }
+                <dt class="mb-1 text-slate">Do konca dražbe</dt>
+                <dd class="type-figure text-3xl sm:text-4xl">
+                  <time [attr.datetime]="running.endsAt">{{
+                    running.remaining ?? 'Zaključuje se'
+                  }}</time>
                 </dd>
+                <dd class="mt-2 text-slate">
+                  Konec
+                  <time [attr.datetime]="running.endsAt">{{
+                    running.endsAt | date: "EEEE, d. M. y 'ob' H.mm"
+                  }}</time>
+                </dd>
+                @if (running.status === 'SCHEDULED') {
+                  <dd class="text-slate">Dražba se še ni začela.</dd>
+                }
               </div>
             </dl>
           }
@@ -159,7 +160,7 @@ export default class ItemPage {
     }
     return {
       ...auction,
-      remaining: formatRemaining(Date.parse(auction.endsAt) - this.clock.now()),
+      remaining: formatRemainingInDays(Date.parse(auction.endsAt) - this.clock.now()),
     };
   });
 }

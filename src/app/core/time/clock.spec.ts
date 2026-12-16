@@ -1,4 +1,4 @@
-import { formatRemaining } from './clock';
+import { days, formatRemaining, formatRemainingInDays } from './clock';
 
 describe('formatRemaining', () => {
   const second = 1000;
@@ -20,3 +20,38 @@ describe('formatRemaining', () => {
     expect(formatRemaining(-5 * second)).toBeNull();
   });
 });
+
+describe('formatRemainingInDays', () => {
+  const hour = 3_600_000;
+  const day = 24 * hour;
+
+  it('names the days in Slovenian, with the hours', () => {
+    expect(formatRemainingInDays(day + 3 * hour)).toBe('1 dan 3 h');
+    expect(formatRemainingInDays(2 * day)).toBe('2 dneva 0 h');
+    expect(formatRemainingInDays(4 * day + 23 * hour)).toBe('4 dnevi 23 h');
+    expect(formatRemainingInDays(13 * day + 5 * hour)).toBe('13 dni 5 h');
+  });
+
+  it('counts down the last day to the second, and ends with null', () => {
+    expect(formatRemainingInDays(day - 1)).toBe('23:59:59');
+    expect(formatRemainingInDays(0)).toBeNull();
+  });
+});
+
+describe('days', () => {
+  it('follows the last two digits', () => {
+    expect([1, 2, 3, 5, 11, 12, 21, 101, 102, 104].map(days)).toEqual([
+      '1 dan',
+      '2 dneva',
+      '3 dnevi',
+      '5 dni',
+      '11 dni',
+      '12 dni',
+      '21 dni',
+      '101 dan',
+      '102 dneva',
+      '104 dnevi',
+    ]);
+  });
+});
+
