@@ -200,12 +200,13 @@ helm upgrade --install auction-web helm/auction-web -f helm/auction-web/values-d
   --kube-context kind-rso -n rso
 ```
 
-Then forward the gateway to port 80 (Keycloak's pages need it, see the platform README) and open
-<http://avto.auctions.127-0-0-1.sslip.io/>:
+Then forward the gateway's HTTPS port 443 (Keycloak's pages need the standard port, see the platform README) and
+open <https://avto.auctions.127-0-0-1.sslip.io/>. The certificate comes from the cluster's own CA, so the browser
+warns until that CA is trusted (platform README, Envoy Gateway):
 
 ```shell
 SVC=$(kubectl get svc -n envoy-gateway-system -l gateway.envoyproxy.io/owning-gateway-name=edge -o name --context kind-rso)
-sudo kubectl port-forward -n envoy-gateway-system $SVC 80:80 --context kind-rso
+sudo kubectl port-forward -n envoy-gateway-system $SVC 443:443 --context kind-rso
 ```
 
 Changing a tenant's name or colour without a new release:
