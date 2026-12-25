@@ -46,6 +46,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # The same as: npx prettier --write src, before a commit.
       - name: Check formatting
         run: npx prettier --check src
 
