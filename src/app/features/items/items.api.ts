@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 export type ItemStatus =
   'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'IN_AUCTION' | 'SOLD';
 
-/** An item as its seller sees it: catalog-service, REST. */
+/** An item as its seller and the moderators see it: catalog-service, REST. */
 export interface Item {
   id: string;
   title: string;
@@ -15,6 +15,8 @@ export interface Item {
   status: ItemStatus;
   /** What the moderator wants changed; kept while the item is corrected. */
   rejectionReason: string | null;
+  /** When it was last sent to the moderators; null before that. */
+  submittedAt: string | null;
   /** ISO 8601. */
   updatedAt: string;
   /** Sent back with every change, so that nobody overwrites what they have not seen. */
@@ -28,8 +30,9 @@ export interface ItemContent {
 }
 
 const ITEMS = '/catalog/api/v1/items';
+const QUEUE = '/catalog/api/v1/moderation/items';
 
-/** The signed-in seller's items. Browsing the public catalog is GraphQL (CatalogApi). */
+/** Items for their seller and for the moderators. Browsing the public catalog is GraphQL (CatalogApi). */
 @Injectable({ providedIn: 'root' })
 export class ItemsApi {
   private readonly http = inject(HttpClient);
@@ -79,10 +82,28 @@ export class ItemsApi {
     await firstValueFrom(this.http.delete(url(item.id)));
     return null;
   }
+
+  /** What waits for this moderator, longest first, without their own items; no request while `enabled` is false. */
+  queue(enabled: Signal<boolean>) {
+    return httpResource<Item[]>(() => (enabled() ? QUEUE : undefined));
+  }
+
+  approve(item: Item): Promise<Item> {
+    return firstValueFrom(
+      this.http.post<Item>(`${url(item.id, QUEUE)}/approve`, { version: item.version }),
+    );
+  }
+
+  /** The seller sees the reason, corrects the item and sends it again. */
+  reject(item: Item, reason: string): Promise<Item> {
+    return firstValueFrom(
+      this.http.post<Item>(`${url(item.id, QUEUE)}/reject`, { version: item.version, reason }),
+    );
+  }
 }
 
-function url(id: string): string {
-  return `${ITEMS}/${encodeURIComponent(id)}`;
+function url(id: string, base = ITEMS): string {
+  return `${base}/${encodeURIComponent(id)}`;
 }
 
 /** The item is no longer what the user was looking at. */

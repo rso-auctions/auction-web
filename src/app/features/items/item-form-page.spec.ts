@@ -22,6 +22,7 @@ describe('ItemFormPage', () => {
     categoryCode: 'VEHICLES',
     status: 'DRAFT',
     rejectionReason: null,
+    submittedAt: null,
     updatedAt: '2026-12-20T10:00:00Z',
     version: 0,
   };

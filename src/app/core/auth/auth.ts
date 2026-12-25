@@ -104,6 +104,8 @@ export class Auth {
   readonly mayBid = computed(() => mayActAt(this.tenant.id, this.user(), 'bidder'));
   /** The same for listing items and putting them up for auction. */
   readonly maySell = computed(() => mayActAt(this.tenant.id, this.user(), 'seller'));
+  /** The same for reviewing the items of others. */
+  readonly mayModerate = computed(() => mayActAt(this.tenant.id, this.user(), 'moderator'));
 
   /**
    * Initializes Keycloak once, without blocking the app. Signs in silently if a Keycloak session exists, but never

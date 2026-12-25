@@ -13,6 +13,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
 import { AccessNotice } from '../../shared/access-notice';
+import { keepText, takeKeptText } from '../../shared/kept-text';
 import { AuctionsApi } from '../auctions/auctions.api';
 import { ItemLoadError } from './item-load-error';
 import { describeItemError, isConflict, isUnclear, Item, ItemContent, ItemsApi } from './items.api';
@@ -151,7 +152,7 @@ export default class ItemFormPage {
   );
 
   /** Typed before the session ended; see keep(). */
-  private readonly restored = takeKept(this.location.path());
+  private readonly restored = takeKeptText<KeptText>(this.location.path());
   protected readonly kept = signal(false);
   protected readonly title = linkedSignal(() => this.restored?.title ?? this.stored()?.title ?? '');
   protected readonly description = linkedSignal(
@@ -186,7 +187,7 @@ export default class ItemFormPage {
       categoryId: this.categoryId(),
     };
     if (text.title || text.description) {
-      sessionStorage.setItem(KEPT + this.location.path(), JSON.stringify(text));
+      keepText(this.location.path(), text);
       this.kept.set(true);
     }
   }
@@ -262,12 +263,3 @@ export default class ItemFormPage {
 }
 
 type KeptText = Pick<ItemContent, 'title' | 'categoryId'> & { description: string };
-
-const KEPT = 'item-form:';
-
-/** The text kept for this page, once. */
-function takeKept(path: string): KeptText | null {
-  const text = sessionStorage.getItem(KEPT + path);
-  sessionStorage.removeItem(KEPT + path);
-  return text === null ? null : (JSON.parse(text) as KeptText);
-}

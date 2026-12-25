@@ -53,6 +53,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/items/schedule-page'),
   },
   {
+    path: 'pregled',
+    title: 'Pregled predmetov',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./features/moderation/moderation-page'),
+  },
+  {
     path: 'racun',
     title: 'Moj račun',
     canActivate: [signedInGuard],

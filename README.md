@@ -1,12 +1,12 @@
 # auction-web
 
 Web app of the [RSO Auctions](https://github.com/rso-auctions) platform: browsing the catalog and the auctions,
-bidding live, listing items and putting them up for auction, with sign-in through Keycloak. Every tenant (auction
-house) gets the same app on its own host, with its own name and colour.
+bidding live, listing items, moderating them and putting them up for auction, with sign-in through Keycloak. Every
+tenant (auction house) gets the same app on its own host, with its own name and colour.
 
-> Status: browsing, live auctions with bidding, the bidder's own bids and the seller's items work, with sign-in through
-> Keycloak. Moderation is in the REST API but not yet in the app. Helm chart and CI/CD to AKS are in place; the gateway
-> serves the app on `/` of every tenant host.
+> Status: browsing, live auctions with bidding, the bidder's own bids, the seller's items and moderation work, with
+> sign-in through Keycloak. Photos of items come next. Helm chart and CI/CD to AKS are in place; the gateway serves the
+> app on `/` of every tenant host.
 
 ## Tech stack
 
@@ -66,6 +66,7 @@ To try another tenant locally, change `localTenant` in `public/config.json` and 
 | `/moji-predmeti` | The seller's items by status, with what can be done: submit for review, withdraw, correct, delete, put up for auction | `GET /catalog/api/v1/me/items`, `POST …/items/{id}/submit`, `…/withdraw`, `DELETE …/items/{id}` |
 | `/moji-predmeti/nov`, `/moji-predmeti/:id` | A new item, or changes to a draft or a rejected one (with the moderator's reason) | `POST`, `GET`, `PUT /catalog/api/v1/items…`, `POST …/submit`, `GET /catalog/api/v1/categories` |
 | `/moji-predmeti/:id/drazba` | Puts an approved item up for auction, starting now | `GET /auction/api/v1/rules`, `POST /auction/api/v1/auctions` |
+| `/pregled` | The moderator's queue, longest waiting first: approve an item, or reject it with a reason that the seller sees | `GET /catalog/api/v1/moderation/items`, `POST …/{id}/approve`, `POST …/{id}/reject`, `GET /catalog/api/v1/categories` |
 | `/racun` | Account of the signed-in user | Keycloak token |
 
 The catalog keeps its filter in the URL (`?q=golf&kategorija=VEHICLES&stanje=SOLD&stran=2`), so a search can be
@@ -94,8 +95,8 @@ URL instead of adding history entries. Unknown statuses and broken page numbers 
   what was typed and lets the user save over the newer version. Deleting sends no version, only asks for confirmation.
 - Saving and submitting an item are two calls: when only the second fails, trying again changes the saved item and does
   not add another one.
-- When the session ends while an item is being written, the text is kept in `sessionStorage` of the tab and is back
-  after signing in.
+- When the session ends while an item or a moderator's reason is being written, the text is kept in `sessionStorage` of
+  the tab and is back after signing in ([`kept-text.ts`](src/app/shared/kept-text.ts)).
 - How long an auction may last, and whether the house accepts new ones, comes from auction-service
   (`GET /auction/api/v1/rules`), so a change of the rules file shows here without a new version of the app.
 
@@ -127,7 +128,8 @@ the catalog. The bearer token is not sent to `/catalog/graphql`: the catalog is 
   app shows a notice when a user of another auction house (or one without a house) signs in, instead of failing
   later.
 - **Roles** (`bidder`, `seller`, `moderator`, `tenant-admin`) are read from `realm_access.roles` and shown on the
-  account page. `Auth.hasRole()`, `Auth.mayBid()` and `Auth.maySell()` are for hiding actions the user cannot take; the services enforce them.
+  account page. `Auth.hasRole()`, `Auth.mayBid()`, `Auth.maySell()` and `Auth.mayModerate()` are for
+  hiding actions the user cannot take; the services enforce them.
 
 The tokens are kept in memory only; keycloak-js uses `localStorage` just for the short-lived state of a sign-in
 redirect (PKCE verifier, nonce).
