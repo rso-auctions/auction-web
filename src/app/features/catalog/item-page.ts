@@ -57,6 +57,9 @@ import { STATUS_LABELS } from './catalog-status';
                 }
               </div>
             </dl>
+            <a [routerLink]="['/drazbe', running.id]" class="button button-primary mt-8">
+              {{ running.status === 'ACTIVE' ? 'Licitiraj' : 'Odpri dražbo' }}
+            </a>
           }
 
           <div

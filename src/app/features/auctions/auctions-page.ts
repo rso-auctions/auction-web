@@ -52,7 +52,7 @@ interface AuctionRow extends AuctionSummary {
           <p class="mb-3 text-slate">Se konča najprej</p>
           <h1 id="lot-heading" class="type-wide max-w-3xl text-2xl sm:text-3xl">
             <a
-              [routerLink]="['/katalog', lot.itemId]"
+              [routerLink]="['/drazbe', lot.id]"
               class="hover:underline hover:decoration-accent-ink"
               >{{ lot.title }}</a
             >
@@ -77,9 +77,7 @@ interface AuctionRow extends AuctionSummary {
               </dd>
             </div>
           </dl>
-          <a [routerLink]="['/katalog', lot.itemId]" class="button button-primary mt-8"
-            >Odpri dražbo</a
-          >
+          <a [routerLink]="['/drazbe', lot.id]" class="button button-primary mt-8">Odpri dražbo</a>
         </div>
       } @else if (!shown() && auctions.isLoading()) {
         <!-- Keeps the place of the featured auction, so nothing else flashes there before the first answer. -->
@@ -146,7 +144,7 @@ interface AuctionRow extends AuctionSummary {
               class="grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1 py-4 sm:grid-cols-[1fr_8rem_10rem_8rem]"
             >
               <a
-                [routerLink]="['/katalog', row.itemId]"
+                [routerLink]="['/drazbe', row.id]"
                 class="font-semibold underline-offset-4 hover:underline hover:decoration-accent-ink"
                 >{{ row.title }}</a
               >

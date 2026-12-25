@@ -107,14 +107,17 @@ export class CatalogApi {
     );
   }
 
-  /** The item, or null if it is not public (or does not exist). */
-  item(id: Signal<string>) {
+  /** The item, or null if it is not public (or does not exist); no request while the id is unknown. */
+  item(id: Signal<string | undefined>) {
     return httpResource(
-      () => ({
-        url: CatalogApi.URL,
-        method: 'POST',
-        body: { query: ITEM_QUERY, variables: { id: id() } },
-      }),
+      () =>
+        id()
+          ? {
+              url: CatalogApi.URL,
+              method: 'POST',
+              body: { query: ITEM_QUERY, variables: { id: id() } },
+            }
+          : undefined,
       { parse: (raw) => dataOf<{ item: CatalogItem | null }>(raw).item },
     );
   }

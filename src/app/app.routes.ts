@@ -8,6 +8,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auctions/auctions-page'),
   },
   {
+    path: 'drazbe/:id',
+    title: 'Dražba',
+    loadComponent: () => import('./features/auctions/auction-page'),
+  },
+  {
     path: 'katalog',
     title: 'Katalog',
     loadComponent: () => import('./features/catalog/catalog-page'),
