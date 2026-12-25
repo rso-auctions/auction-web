@@ -16,7 +16,9 @@ export interface CatalogItem {
   description: string | null;
   category: Pick<CatalogCategory, 'code' | 'name'>;
   status: CatalogStatus;
+  /** 400 and 1600 pixels; null without a photo. */
   thumbnailUrl: string | null;
+  photoUrl: string | null;
   /** ISO 8601. */
   approvedAt: string | null;
 }
@@ -40,7 +42,8 @@ export interface CatalogFilter {
 
 export const PAGE_SIZE = 20;
 
-const ITEM_FIELDS = 'id title description category { code name } status thumbnailUrl approvedAt';
+const ITEM_FIELDS =
+  'id title description category { code name } status thumbnailUrl photoUrl approvedAt';
 
 const ITEMS_QUERY = `query Items($categoryCode: String, $search: String, $statuses: [PublicItemStatus!], $page: Int, $size: Int) {
   items(categoryCode: $categoryCode, search: $search, statuses: $statuses, page: $page, size: $size) {

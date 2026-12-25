@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
 import { AccessNotice } from '../../shared/access-notice';
 import { describeItemError, Item, ItemsApi, ItemStatus } from './items.api';
+import { Photo } from '../../shared/photo';
 
 /** In the order in which they need the seller: first what waits for them, last what is over. */
 const GROUPS: { status: ItemStatus; heading: string; hint?: string }[] = [
@@ -27,7 +28,7 @@ const GROUPS: { status: ItemStatus; heading: string; hint?: string }[] = [
 /** The seller's items and what can be done with each. */
 @Component({
   selector: 'app-my-items-page',
-  imports: [AccessNotice, DatePipe, RouterLink],
+  imports: [AccessNotice, DatePipe, Photo, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-wrap items-center justify-between gap-4 pt-12 pb-8 sm:pt-16">
@@ -66,7 +67,10 @@ const GROUPS: { status: ItemStatus; heading: string; hint?: string }[] = [
           <ul class="mt-4 divide-y divide-rule border-y border-rule">
             @for (item of group.items; track item.id) {
               <li class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
-                <div class="min-w-0">
+                @if (item.thumbnailUrl) {
+                  <app-photo [src]="item.thumbnailUrl" small class="size-16 shrink-0" />
+                }
+                <div class="min-w-0 grow basis-60">
                   <p class="font-semibold">{{ item.title }}</p>
                   @if (item.rejectionReason) {
                     <p class="mt-1 max-w-prose text-soon">Moderator: {{ item.rejectionReason }}</p>

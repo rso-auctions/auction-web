@@ -19,6 +19,7 @@ import { CatalogApi } from '../catalog/catalog.api';
 import { AuctionsApi, AuctionStatus, AuctionSummary } from './auctions.api';
 import { BidPanel, Position } from './bid-panel';
 import { watchAuction } from './live-auction';
+import { Photo } from '../../shared/photo';
 
 const ENDING_SOON_MS = 60 * 60_000;
 /** Before asking again for the user's own bids after a failure. */
@@ -27,7 +28,7 @@ const RETRY_MS = 5000;
 /** One auction, live: price and time left, bidding, the history of bids and the item's description. */
 @Component({
   selector: 'app-auction-page',
-  imports: [BidPanel, CurrencyPipe, DatePipe, RouterLink],
+  imports: [BidPanel, CurrencyPipe, DatePipe, Photo, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="pt-8">
@@ -42,102 +43,108 @@ const RETRY_MS = 5000;
           {{ lot.title }}
         </h1>
 
-        <div class="mt-8 rounded-2xl border border-rule bg-surface p-6 sm:p-10">
-          @if (phase() !== 'over' && live.connection() === 'lost') {
-            <p role="status" class="mb-6 text-soon">
-              Povezava v živo je prekinjena. Cena je morda zastarela, povezujem se znova.
-            </p>
+        <!-- With a photo, it stands beside the price and the bidding, so that both are seen at once. -->
+        <div class="mt-8 grid items-start gap-8" [class.md:grid-cols-2]="photoUrl()">
+          @if (photoUrl()) {
+            <app-photo [src]="photoUrl()" [alt]="lot.title" class="h-72 md:h-112" />
           }
-          <div class="grid gap-x-16 gap-y-10 md:grid-cols-2">
-            <dl class="flex flex-col gap-y-6">
-              <div>
-                <dt class="mb-1 text-slate">{{ priceLabel() }}</dt>
-                <dd class="type-figure text-3xl sm:text-4xl" aria-live="polite">
-                  <!-- A new element for every price, so the highlight plays when it changes. -->
-                  @for (price of [lot.currentPrice]; track price) {
-                    <span class="price">{{ price | currency: lot.currency }}</span>
-                  }
-                </dd>
-                <dd class="mt-2 text-slate">
-                  {{ bidCountText(lot.bidCount) }}
-                  @if (lot.reserve === 'NOT_MET') {
-                    <span class="block">Najnižja cena prodajalca še ni dosežena.</span>
-                  } @else if (lot.reserve === 'MET') {
-                    <span class="block">Najnižja cena prodajalca je dosežena.</span>
-                  }
-                </dd>
-              </div>
-              <div>
-                @switch (phase()) {
-                  @case ('scheduled') {
-                    <dt class="mb-1 text-slate">Do začetka dražbe</dt>
-                    <dd class="type-figure text-2xl">
-                      <time [attr.datetime]="lot.startsAt">{{ untilStart() }}</time>
-                    </dd>
-                    <dd class="mt-2 text-slate">
-                      Začetek {{ lot.startsAt | date: "EEEE, d. M. y 'ob' H.mm" }}
-                    </dd>
-                  }
-                  @case ('running') {
-                    <dt class="mb-1 text-slate">Do konca dražbe</dt>
-                    <dd class="type-figure text-2xl" [class.text-soon]="endingSoon()">
-                      <time [attr.datetime]="lot.endsAt">{{ untilEnd() }}</time>
-                    </dd>
-                    <dd class="mt-2 text-slate">
-                      Konec {{ lot.endsAt | date: "EEEE, d. M. y 'ob' H.mm" }}
-                      @if (endingSoon()) {
-                        <span class="block">Ponudba tik pred koncem dražbo podaljša.</span>
-                      }
-                    </dd>
-                  }
-                  @case ('closing') {
-                    <dt class="mb-1 text-slate">Do konca dražbe</dt>
-                    <dd class="type-figure text-2xl">Zaključuje se</dd>
-                  }
-                  @default {
-                    <dt class="mb-1 text-slate">Končano</dt>
-                    <dd>{{ lot.endsAt | date: "EEEE, d. M. y 'ob' H.mm" }}</dd>
-                  }
-                }
-              </div>
-            </dl>
-
-            <div>
-              @if (phase() === 'scheduled') {
-                <p class="text-slate">Licitirate lahko, ko se dražba začne.</p>
-              } @else if (phase() !== 'over') {
-                <!-- Also while closing: the answer to a last-second bid must still be seen. -->
-                <app-bid-panel
-                  [auction]="lot"
-                  [open]="phase() === 'running'"
-                  [mine]="mine()"
-                  [position]="position()"
-                  (placed)="refresh()"
-                />
-              } @else {
-                <div role="status">
-                  <p class="text-xl font-semibold">{{ outcomeText() }}</p>
-                  @if (position() === 'checking') {
-                    <p class="mt-2 text-slate">Preverjam, kako ste se odrezali …</p>
-                  } @else if (position() === 'unknown') {
-                    <p class="mt-2 text-slate">
-                      Vaših ponudb trenutno ni mogoče prebrati. Poskušam znova.
-                    </p>
-                  } @else if (mine(); as my) {
-                    <p class="mt-2 text-slate">
-                      @if (lot.outcome === 'SOLD' && my.leading) {
-                        Dražbo ste dobili. Predmet je vaš za
-                        {{ lot.currentPrice | currency: lot.currency }}.
-                      } @else if (lot.outcome === 'SOLD') {
-                        Dobil jo je nekdo drug. Vaš najvišji znesek je bil
-                        {{ my.maxAmount | currency: lot.currency }}.
-                      } @else {
-                        Vaš najvišji znesek je bil {{ my.maxAmount | currency: lot.currency }}.
-                      }
-                    </p>
+          <div class="rounded-2xl border border-rule bg-surface p-6 sm:p-10">
+            @if (phase() !== 'over' && live.connection() === 'lost') {
+              <p role="status" class="mb-6 text-soon">
+                Povezava v živo je prekinjena. Cena je morda zastarela, povezujem se znova.
+              </p>
+            }
+            <div class="grid gap-x-16 gap-y-10" [class.md:grid-cols-2]="!photoUrl()">
+              <dl class="flex flex-col gap-y-6">
+                <div>
+                  <dt class="mb-1 text-slate">{{ priceLabel() }}</dt>
+                  <dd class="type-figure text-3xl sm:text-4xl" aria-live="polite">
+                    <!-- A new element for every price, so the highlight plays when it changes. -->
+                    @for (price of [lot.currentPrice]; track price) {
+                      <span class="price">{{ price | currency: lot.currency }}</span>
+                    }
+                  </dd>
+                  <dd class="mt-2 text-slate">
+                    {{ bidCountText(lot.bidCount) }}
+                    @if (lot.reserve === 'NOT_MET') {
+                      <span class="block">Najnižja cena prodajalca še ni dosežena.</span>
+                    } @else if (lot.reserve === 'MET') {
+                      <span class="block">Najnižja cena prodajalca je dosežena.</span>
+                    }
+                  </dd>
+                </div>
+                <div>
+                  @switch (phase()) {
+                    @case ('scheduled') {
+                      <dt class="mb-1 text-slate">Do začetka dražbe</dt>
+                      <dd class="type-figure text-2xl">
+                        <time [attr.datetime]="lot.startsAt">{{ untilStart() }}</time>
+                      </dd>
+                      <dd class="mt-2 text-slate">
+                        Začetek {{ lot.startsAt | date: "EEEE, d. M. y 'ob' H.mm" }}
+                      </dd>
+                    }
+                    @case ('running') {
+                      <dt class="mb-1 text-slate">Do konca dražbe</dt>
+                      <dd class="type-figure text-2xl" [class.text-soon]="endingSoon()">
+                        <time [attr.datetime]="lot.endsAt">{{ untilEnd() }}</time>
+                      </dd>
+                      <dd class="mt-2 text-slate">
+                        Konec {{ lot.endsAt | date: "EEEE, d. M. y 'ob' H.mm" }}
+                        @if (endingSoon()) {
+                          <span class="block">Ponudba tik pred koncem dražbo podaljša.</span>
+                        }
+                      </dd>
+                    }
+                    @case ('closing') {
+                      <dt class="mb-1 text-slate">Do konca dražbe</dt>
+                      <dd class="type-figure text-2xl">Zaključuje se</dd>
+                    }
+                    @default {
+                      <dt class="mb-1 text-slate">Končano</dt>
+                      <dd>{{ lot.endsAt | date: "EEEE, d. M. y 'ob' H.mm" }}</dd>
+                    }
                   }
                 </div>
-              }
+              </dl>
+
+              <div>
+                @if (phase() === 'scheduled') {
+                  <p class="text-slate">Licitirate lahko, ko se dražba začne.</p>
+                } @else if (phase() !== 'over') {
+                  <!-- Also while closing: the answer to a last-second bid must still be seen. -->
+                  <app-bid-panel
+                    [auction]="lot"
+                    [open]="phase() === 'running'"
+                    [mine]="mine()"
+                    [position]="position()"
+                    (placed)="refresh()"
+                  />
+                } @else {
+                  <div role="status">
+                    <p class="text-xl font-semibold">{{ outcomeText() }}</p>
+                    @if (position() === 'checking') {
+                      <p class="mt-2 text-slate">Preverjam, kako ste se odrezali …</p>
+                    } @else if (position() === 'unknown') {
+                      <p class="mt-2 text-slate">
+                        Vaših ponudb trenutno ni mogoče prebrati. Poskušam znova.
+                      </p>
+                    } @else if (mine(); as my) {
+                      <p class="mt-2 text-slate">
+                        @if (lot.outcome === 'SOLD' && my.leading) {
+                          Dražbo ste dobili. Predmet je vaš za
+                          {{ lot.currentPrice | currency: lot.currency }}.
+                        } @else if (lot.outcome === 'SOLD') {
+                          Dobil jo je nekdo drug. Vaš najvišji znesek je bil
+                          {{ my.maxAmount | currency: lot.currency }}.
+                        } @else {
+                          Vaš najvišji znesek je bil {{ my.maxAmount | currency: lot.currency }}.
+                        }
+                      </p>
+                    }
+                  </div>
+                }
+              </div>
             </div>
           </div>
         </div>
@@ -269,6 +276,9 @@ export default class AuctionPage implements OnDestroy {
   });
 
   protected readonly item = inject(CatalogApi).item(computed(() => this.auction()?.itemId));
+  protected readonly photoUrl = computed(() =>
+    this.item.hasValue() ? (this.item.value()?.photoUrl ?? null) : null,
+  );
 
   private readonly msToEnd = computed(
     () => Date.parse(this.auction()?.endsAt ?? '') - this.clock.now(),

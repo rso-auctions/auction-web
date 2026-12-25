@@ -14,6 +14,7 @@ import { keepPrevious } from '../../core/http/keep-previous';
 import { Pager } from '../../shared/pager';
 import { CatalogApi, CatalogFilter, CatalogStatus } from './catalog.api';
 import { STATUS_LABELS } from './catalog-status';
+import { Photo } from '../../shared/photo';
 
 const STATUSES: CatalogStatus[] = ['APPROVED', 'IN_AUCTION', 'SOLD'];
 const SEARCH_DELAY_MS = 300;
@@ -42,7 +43,7 @@ export function itemCount(n: number): string {
  */
 @Component({
   selector: 'app-catalog-page',
-  imports: [DatePipe, RouterLink, Pager],
+  imports: [DatePipe, Pager, Photo, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="catalog-heading" class="pt-12 pb-10 sm:pt-20">
@@ -155,8 +156,13 @@ export function itemCount(n: number): string {
                   <a
                     [routerLink]="['/katalog', item.id]"
                     [state]="{ fromCatalog: true }"
-                    class="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1 py-4 sm:grid-cols-[1fr_9rem_7rem_6rem]"
+                    class="group grid grid-cols-[4rem_1fr_auto] items-center gap-x-6 gap-y-1 py-4 sm:grid-cols-[4rem_1fr_9rem_7rem_6rem]"
                   >
+                    <app-photo
+                      [src]="item.thumbnailUrl"
+                      small
+                      class="row-span-2 size-16 sm:row-span-1"
+                    />
                     <span
                       class="font-semibold group-hover:underline group-hover:decoration-accent-ink group-hover:underline-offset-4"
                     >

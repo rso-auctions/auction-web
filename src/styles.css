@@ -97,6 +97,18 @@
     transition: background-color 120ms ease;
   }
 
+  input[type='file']::file-selector-button {
+    min-height: 2.5rem;
+    margin-right: 1rem;
+    padding: 0 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
   .button-primary {
     background: var(--tenant-accent);
     color: #fff;

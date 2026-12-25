@@ -13,6 +13,9 @@ export interface Item {
   categoryId: string;
   categoryCode: string;
   status: ItemStatus;
+  /** 400 and 1600 pixels; null without a photo. Ready a few seconds after the upload, see Photo. */
+  thumbnailUrl: string | null;
+  photoUrl: string | null;
   /** What the moderator wants changed; kept while the item is corrected. */
   rejectionReason: string | null;
   /** When it was last sent to the moderators; null before that. */
@@ -28,6 +31,10 @@ export interface ItemContent {
   description: string | null;
   categoryId: string;
 }
+
+/** What catalog-service accepts as a photo. */
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const ITEMS = '/catalog/api/v1/items';
 const QUEUE = '/catalog/api/v1/moderation/items';
@@ -61,6 +68,16 @@ export class ItemsApi {
 
   update(item: Item, content: ItemContent): Promise<Item> {
     return firstValueFrom(this.http.put<Item>(url(item.id), { ...content, version: item.version }));
+  }
+
+  /** Replaces the photo, if there is one. */
+  setPhoto(item: Item, photo: File): Promise<Item> {
+    return firstValueFrom(
+      this.http.put<Item>(`${url(item.id)}/photo`, photo, {
+        params: { version: item.version },
+        headers: { 'Content-Type': photo.type },
+      }),
+    );
   }
 
   /** To the moderators; the item cannot be changed until they answer. */
@@ -128,6 +145,12 @@ export function describeItemError(error: unknown): string {
       return 'Te kategorije ni več. Izberite drugo.';
     case 'ITEM_NOT_FOUND':
       return 'Tega predmeta ni več.';
+    case 'INVALID_PHOTO':
+      return 'Te datoteke ni mogoče uporabiti kot fotografijo.';
+    case 'PHOTOS_BUSY':
+      return 'Fotografije trenutno nalaga veliko ljudi. Poskusite znova čez nekaj sekund.';
+    case 'PHOTOS_UNAVAILABLE':
+      return 'Shramba za fotografije se ne odziva. Poskusite znova čez minuto.';
   }
   switch (response?.status) {
     case 400:

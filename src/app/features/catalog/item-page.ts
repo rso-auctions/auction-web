@@ -5,13 +5,14 @@ import { TENANT } from '../../core/tenant/tenant';
 import { RouterLink } from '@angular/router';
 import { Clock, formatRemainingInDays } from '../../core/time/clock';
 import { AuctionsApi } from '../auctions/auctions.api';
+import { Photo } from '../../shared/photo';
 import { CatalogApi } from './catalog.api';
 import { STATUS_LABELS } from './catalog-status';
 
 /** One public item; while it is in an auction, also the auction's current price and time left. */
 @Component({
   selector: 'app-item-page',
-  imports: [CurrencyPipe, DatePipe, RouterLink],
+  imports: [CurrencyPipe, DatePipe, Photo, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="pt-8">
@@ -30,6 +31,10 @@ import { STATUS_LABELS } from './catalog-status';
           <h1 id="item-heading" class="type-wide max-w-3xl text-2xl sm:text-3xl">
             {{ lot.title }}
           </h1>
+
+          @if (lot.photoUrl) {
+            <app-photo [src]="lot.photoUrl" [alt]="lot.title" class="mt-8 h-72 sm:h-112" />
+          }
 
           @if (auction(); as running) {
             <dl class="mt-8 flex flex-wrap gap-x-14 gap-y-6">

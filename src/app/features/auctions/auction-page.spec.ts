@@ -242,4 +242,40 @@ describe('AuctionPage', () => {
     await settle();
     expect(page().textContent).toContain('Te dražbe ni');
   });
+
+  it('shows the photo beside the bidding, and the bidding also when the catalog is down', async () => {
+    const image = () => (fixture.nativeElement as HTMLElement).querySelector('app-photo img');
+    http.expectOne(URL).flush(auction());
+    await settle();
+    http.expectOne('/catalog/graphql').flush({
+      data: {
+        item: {
+          id: 'item-1',
+          title: 'Vespa Primavera 125',
+          description: null,
+          category: { code: 'VEHICLES', name: 'Vozila' },
+          status: 'IN_AUCTION',
+          thumbnailUrl: '/thumbnail',
+          photoUrl: '/large',
+          approvedAt: null,
+        },
+      },
+    });
+    await settle();
+    expect(image()?.getAttribute('src')).toBe('/large');
+    expect(image()?.getAttribute('alt')).toBe('Vespa Primavera 125');
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(AuctionPage);
+    fixture.componentRef.setInput('id', 'auction-1');
+    TestBed.tick();
+    http.match(URL).forEach((r) => r.flush(auction()));
+    await settle();
+    http
+      .expectOne('/catalog/graphql')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    expect(image()).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-bid-panel')).not.toBeNull();
+  });
 });

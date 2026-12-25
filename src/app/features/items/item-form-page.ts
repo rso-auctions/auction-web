@@ -3,25 +3,38 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
 import { AccessNotice } from '../../shared/access-notice';
+import { Photo } from '../../shared/photo';
 import { keepText, takeKeptText } from '../../shared/kept-text';
 import { AuctionsApi } from '../auctions/auctions.api';
 import { ItemLoadError } from './item-load-error';
-import { describeItemError, isConflict, isUnclear, Item, ItemContent, ItemsApi } from './items.api';
+import {
+  describeItemError,
+  isConflict,
+  isUnclear,
+  Item,
+  ItemContent,
+  ItemsApi,
+  MAX_PHOTO_BYTES,
+  PHOTO_TYPES,
+} from './items.api';
 
 /** A new item, or changes to a draft or a rejected one. */
 @Component({
   selector: 'app-item-form-page',
-  imports: [AccessNotice, ItemLoadError, RouterLink],
+  imports: [AccessNotice, ItemLoadError, Photo, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="pt-8">
@@ -37,7 +50,12 @@ import { describeItemError, isConflict, isUnclear, Item, ItemContent, ItemsApi }
 
     @if (!auth.maySell()) {
       @if (kept()) {
-        <p class="mb-6 max-w-xl">Vaše besedilo smo shranili. Po prijavi vas bo počakalo tukaj.</p>
+        <p class="mb-6 max-w-xl">
+          Vaše besedilo smo shranili. Po prijavi vas bo počakalo tukaj.
+          @if (photoLost()) {
+            Fotografijo boste morali izbrati znova.
+          }
+        </p>
       }
       <app-access-notice refusal="Vaš račun na tej dražbeni hiši ne more prodajati." />
     } @else if (id() && !item() && loaded.error()) {
@@ -112,6 +130,33 @@ import { describeItemError, isConflict, isUnclear, Item, ItemContent, ItemsApi }
             Stanje, starost, napake. Kupci predmeta pred dražbo ne vidijo v živo.
           </p>
         </div>
+        <div>
+          <label for="photo" class="mb-1 block font-semibold">Fotografija, ni obvezna</label>
+          @if (preview(); as address) {
+            <img [src]="address" alt="Izbrana fotografija" class="mb-3 max-h-72 rounded-lg" />
+          } @else if (item()?.photoUrl; as address) {
+            <app-photo [src]="address" alt="Trenutna fotografija" class="mb-3 h-72" />
+          }
+          <input
+            #photo
+            id="photo"
+            type="file"
+            [accept]="photoTypes"
+            class="w-full text-slate"
+            [attr.aria-invalid]="photoError() !== null"
+            aria-describedby="photo-help photo-error"
+            (change)="choose(photo)"
+          />
+          <p id="photo-help" class="mt-1 text-sm text-slate">
+            JPEG, PNG ali WebP, največ 5 MB. Kraja posnetka kupci ne vidijo.
+          </p>
+          <p
+            id="photo-error"
+            role="alert"
+            class="mt-1 text-sm text-danger empty:hidden"
+            [textContent]="photoError()"
+          ></p>
+        </div>
         <p id="form-error" role="alert" class="text-danger empty:hidden">{{ error() }}</p>
         <div class="flex flex-wrap gap-3">
           <button type="submit" class="button button-primary" [disabled]="busy()">
@@ -154,6 +199,8 @@ export default class ItemFormPage {
   /** Typed before the session ended; see keep(). */
   private readonly restored = takeKeptText<KeptText>(this.location.path());
   protected readonly kept = signal(false);
+  /** A file cannot be kept like the text. */
+  protected readonly photoLost = signal(false);
   protected readonly title = linkedSignal(() => this.restored?.title ?? this.stored()?.title ?? '');
   protected readonly description = linkedSignal(
     () => this.restored?.description ?? this.stored()?.description ?? '',
@@ -161,6 +208,13 @@ export default class ItemFormPage {
   protected readonly categoryId = linkedSignal(
     () => this.restored?.categoryId ?? this.stored()?.categoryId ?? '',
   );
+
+  protected readonly photoTypes = PHOTO_TYPES.join(',');
+  /** Chosen but not uploaded yet; saving the item uploads it. */
+  private readonly photoField = viewChild<ElementRef<HTMLInputElement>>('photo');
+  private readonly chosen = signal<File | null>(null);
+  protected readonly preview = signal<string | null>(null);
+  protected readonly photoError = signal<string | null>(null);
 
   protected readonly error = signal<string | null>(null);
   protected readonly errorField = signal<'title' | 'category' | null>(null);
@@ -173,6 +227,33 @@ export default class ItemFormPage {
         untracked(() => this.keep());
       }
     });
+    inject(DestroyRef).onDestroy(() => this.setChosen(null));
+  }
+
+  protected choose(field: HTMLInputElement): void {
+    const file = field.files?.[0] ?? null;
+    const problem = !file
+      ? null
+      : !PHOTO_TYPES.includes(file.type)
+        ? 'Izberite sliko JPEG, PNG ali WebP.'
+        : file.size > MAX_PHOTO_BYTES
+          ? 'Fotografija je večja od 5 MB. Izberite manjšo.'
+          : null;
+    this.photoError.set(problem);
+    this.setChosen(problem ? null : file);
+  }
+
+  private setChosen(file: File | null): void {
+    const old = this.preview();
+    if (old) {
+      URL.revokeObjectURL(old);
+    }
+    if (!file && this.photoField()) {
+      // The field would still name a file that is not going to be uploaded, and choosing it again would do nothing.
+      this.photoField()!.nativeElement.value = '';
+    }
+    this.chosen.set(file);
+    this.preview.set(file && URL.createObjectURL(file));
   }
 
   /** The form starts from what was loaded; saving does not touch what is being typed. */
@@ -181,6 +262,7 @@ export default class ItemFormPage {
   }
 
   private keep(): void {
+    this.photoLost.set(this.chosen() !== null);
     const text: KeptText = {
       title: this.title(),
       description: this.description(),
@@ -207,6 +289,12 @@ export default class ItemFormPage {
       this.error.set(
         this.errorField() === 'title' ? 'Vnesite naslov predmeta.' : 'Izberite kategorijo.',
       );
+      return;
+    }
+    if (this.photoError()) {
+      // Saved without it, the item could go to the moderators before the seller notices.
+      this.error.set('Izberite drugo fotografijo ali shranite predmet brez nje.');
+      this.photoError.set(null);
       return;
     }
     this.busy.set(true);
@@ -241,6 +329,16 @@ export default class ItemFormPage {
       // Loading the page again now opens the saved item, not another empty form.
       this.location.replaceState(`/moji-predmeti/${saved.id}`);
     }
+    const photo = this.chosen();
+    if (photo) {
+      try {
+        saved = await this.upload(saved, photo);
+      } catch (error) {
+        return `Osnutek je shranjen, fotografija pa ne. ${isConflict(error) ? await this.catchUp(saved) : describeItemError(error)}`;
+      }
+      this.item.set(saved);
+      this.setChosen(null);
+    }
     if (submit) {
       try {
         await this.api.submit(saved);
@@ -249,6 +347,21 @@ export default class ItemFormPage {
       }
     }
     return null;
+  }
+
+  /** When the answer is lost, the item tells whether the photo has arrived. */
+  private async upload(item: Item, photo: File): Promise<Item> {
+    try {
+      return await this.api.setPhoto(item, photo);
+    } catch (error) {
+      if (isUnclear(error)) {
+        const current = await this.api.current(item.id).catch(() => null);
+        if (current && current.version === item.version + 1 && current.photoUrl !== item.photoUrl) {
+          return current;
+        }
+      }
+      throw error;
+    }
   }
 
   /** Takes over the item's current version but keeps the typed text; saving again is then a decision. */

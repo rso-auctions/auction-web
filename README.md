@@ -5,7 +5,7 @@ bidding live, listing items, moderating them and putting them up for auction, wi
 tenant (auction house) gets the same app on its own host, with its own name and colour.
 
 > Status: browsing, live auctions with bidding, the bidder's own bids, the seller's items and moderation work, with
-> sign-in through Keycloak. Photos of items come next. Helm chart and CI/CD to AKS are in place; the gateway serves the
+> sign-in through Keycloak. Helm chart and CI/CD to AKS are in place; the gateway serves the
 > app on `/` of every tenant host.
 
 ## Tech stack
@@ -95,8 +95,13 @@ URL instead of adding history entries. Unknown statuses and broken page numbers 
   what was typed and lets the user save over the newer version. Deleting sends no version, only asks for confirmation.
 - Saving and submitting an item are two calls: when only the second fails, trying again changes the saved item and does
   not add another one.
+- The photo is uploaded when the item is saved, before it is submitted. If only the upload fails, the item is saved
+  and the chosen photo stays in the form for the next attempt.
+- A new photo is ready a few seconds after the upload, because a function makes its sizes. Until then
+  [`Photo`](src/app/shared/photo.ts) shows a note and asks again, for up to a minute.
 - When the session ends while an item or a moderator's reason is being written, the text is kept in `sessionStorage` of
-  the tab and is back after signing in ([`kept-text.ts`](src/app/shared/kept-text.ts)).
+  the tab and is back after signing in ([`kept-text.ts`](src/app/shared/kept-text.ts)). A chosen photo cannot be kept;
+  the page says so.
 - How long an auction may last, and whether the house accepts new ones, comes from auction-service
   (`GET /auction/api/v1/rules`), so a change of the rules file shows here without a new version of the app.
 
@@ -294,7 +299,7 @@ src/app
 │   ├── auctions    Auction list and auction page, bidding, live prices, API calls
 │   ├── catalog     Catalog list and item pages, GraphQL queries
 │   └── account     Account page of the signed-in user
-├── shared          Components used by several pages (pager)
+├── shared          Used by several pages (pager, photo, kept text)
 ├── app.ts          Shell: header, navigation, sign-in and sign-out
 ├── app.config.ts   Providers
 └── app.routes.ts   Routes (/, /drazbe/:id, /katalog, /katalog/:id, /moje-ponudbe, /racun)

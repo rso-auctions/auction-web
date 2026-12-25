@@ -24,6 +24,8 @@ describe('ModerationPage', () => {
     status: 'PENDING_REVIEW',
     rejectionReason: null,
     submittedAt: '2026-12-20T10:00:00Z',
+    thumbnailUrl: null,
+    photoUrl: null,
     updatedAt: '2026-12-20T10:00:00Z',
     version: 1,
   });

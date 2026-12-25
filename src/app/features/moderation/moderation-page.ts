@@ -17,11 +17,12 @@ import { AccessNotice } from '../../shared/access-notice';
 import { keepText, takeKeptText } from '../../shared/kept-text';
 import { AuctionsApi } from '../auctions/auctions.api';
 import { describeItemError, isConflict, isUnclear, Item, ItemsApi } from '../items/items.api';
+import { Photo } from '../../shared/photo';
 
 /** The moderator's queue: every item in full, with the two possible decisions. */
 @Component({
   selector: 'app-moderation-page',
-  imports: [AccessNotice, DatePipe],
+  imports: [AccessNotice, DatePipe, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="type-wide pt-12 pb-8 text-2xl sm:pt-16 sm:text-3xl">Pregled predmetov</h1>
@@ -70,6 +71,9 @@ import { describeItemError, isConflict, isUnclear, Item, ItemsApi } from '../ite
                   item.submittedAt | date: "d. M. y 'ob' H.mm"
                 }}</time>
               </p>
+              @if (item.photoUrl) {
+                <app-photo [src]="item.photoUrl" [alt]="item.title" class="mt-3 h-72 max-w-prose" />
+              }
               @if (item.description) {
                 <p class="mt-3 max-w-prose whitespace-pre-line">{{ item.description }}</p>
               } @else {

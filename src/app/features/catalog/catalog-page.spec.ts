@@ -19,6 +19,7 @@ describe('CatalogPage', () => {
     category: { code: 'VEHICLES', name: 'Vozila' },
     status: 'APPROVED',
     thumbnailUrl: null,
+    photoUrl: null,
     approvedAt: '2026-12-10T10:00:00Z',
     ...overrides,
   });
@@ -67,7 +68,14 @@ describe('CatalogPage', () => {
   afterEach(() => http.verify());
 
   it('lists items with their category and status', async () => {
-    await answer(page([item({}), item({ title: 'Vespa Primavera 125', status: 'IN_AUCTION' })]));
+    await answer(
+      page([
+        item({}),
+        item({ title: 'Vespa Primavera 125', status: 'IN_AUCTION', thumbnailUrl: '/vespa' }),
+      ]),
+    );
+    const images = (fixture.nativeElement as HTMLElement).querySelectorAll('app-photo img');
+    expect([...images].map((image) => image.getAttribute('src'))).toEqual(['/vespa']);
     expect(text()).toContain('2 predmeta');
     expect(text()).toContain('Volkswagen Golf 1.6 TDI, 2016');
     expect(text()).toContain('V dražbi');

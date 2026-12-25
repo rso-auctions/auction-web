@@ -44,6 +44,7 @@ describe('ItemPage', () => {
           category: { code: 'VEHICLES', name: 'Vozila' },
           status,
           thumbnailUrl: null,
+          photoUrl: null,
           approvedAt: null,
         },
       },
