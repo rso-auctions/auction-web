@@ -127,9 +127,7 @@ export class BidPanel {
   protected readonly sending = signal(false);
 
   protected readonly amount = computed(() => parseAmount(this.text()));
-  protected readonly canBid = computed(
-    () => this.auth.hasRole('bidder') && !this.auth.wrongTenant(),
-  );
+  protected readonly canBid = this.auth.mayBid;
   /** Leaders must go above their own maximum, everyone else at least to the next step. */
   protected readonly lowest = computed(() => {
     const mine = this.mine();

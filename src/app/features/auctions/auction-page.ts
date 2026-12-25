@@ -235,10 +235,7 @@ export default class AuctionPage implements OnDestroy {
   );
   protected readonly live = watchAuction(this.id, this.notFound);
   protected readonly bids = this.api.bids(this.id);
-  private readonly myBids = this.api.myBid(
-    this.id,
-    computed(() => this.auth.hasRole('bidder') && !this.auth.wrongTenant()),
-  );
+  private readonly myBids = this.api.myBid(this.id, this.auth.mayBid);
 
   protected readonly mine = computed(() =>
     this.myBids.hasValue() ? (this.myBids.value()[0] ?? null) : null,

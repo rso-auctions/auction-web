@@ -1,4 +1,23 @@
-import { toUserProfile } from './auth';
+import { mayBidAt, toUserProfile, UserProfile } from './auth';
+
+describe('mayBidAt', () => {
+  const user = (overrides: Partial<UserProfile>): UserProfile => ({
+    username: 'ana',
+    name: 'Ana',
+    email: null,
+    tenant: 'avto',
+    roles: ['bidder'],
+    ...overrides,
+  });
+
+  it('needs the role and the same auction house', () => {
+    expect(mayBidAt('avto', user({}))).toBe(true);
+    expect(mayBidAt('avto', user({ roles: ['seller'] }))).toBe(false);
+    expect(mayBidAt('avto', user({ tenant: 'tech' }))).toBe(false);
+    expect(mayBidAt('avto', user({ tenant: null }))).toBe(false);
+    expect(mayBidAt('avto', null)).toBe(false);
+  });
+});
 
 describe('toUserProfile', () => {
   it('reads name, e-mail, tenant and the known realm roles from the token', () => {

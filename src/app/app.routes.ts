@@ -23,6 +23,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/catalog/item-page'),
   },
   {
+    path: 'moje-ponudbe',
+    title: 'Moje ponudbe',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./features/auctions/my-bids-page'),
+  },
+  {
     path: 'racun',
     title: 'Moj račun',
     canActivate: [signedInGuard],

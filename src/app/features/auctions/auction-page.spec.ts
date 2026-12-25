@@ -2,10 +2,10 @@ import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localeSl from '@angular/common/locales/sl';
-import { LOCALE_ID, signal } from '@angular/core';
+import { computed, LOCALE_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Auth, AuthStatus, Role } from '../../core/auth/auth';
+import { Auth, AuthStatus } from '../../core/auth/auth';
 import { TENANT } from '../../core/tenant/tenant';
 import AuctionPage from './auction-page';
 import { AuctionSummary, BidView, MyBid } from './auctions.api';
@@ -86,7 +86,7 @@ describe('AuctionPage', () => {
           useValue: {
             status,
             wrongTenant: signal(false),
-            hasRole: (role: Role) => status() === 'signed-in' && role === 'bidder',
+            mayBid: computed(() => status() === 'signed-in'),
           },
         },
       ],

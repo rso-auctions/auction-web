@@ -109,6 +109,11 @@ export class AuctionsApi {
     );
   }
 
+  /** Every auction the user has bid on (at most 100), latest bid first; no request while `enabled` is false. */
+  myBids(enabled: Signal<boolean>) {
+    return httpResource<MyBid[]>(() => (enabled() ? '/auction/api/v1/my-bids' : undefined));
+  }
+
   /** Bids up to `maxAmount`; the price rises only as far as needed. */
   bid(auctionId: string, maxAmount: number): Promise<unknown> {
     return firstValueFrom(

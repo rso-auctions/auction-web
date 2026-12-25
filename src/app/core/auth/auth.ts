@@ -72,6 +72,7 @@ export class Auth {
   private readonly event = inject(KEYCLOAK_EVENT_SIGNAL);
   private readonly tenant = inject(TENANT);
   private readonly autoRefresh = inject(AutoRefreshTokenService);
+  private readonly activity = inject(UserActivityService);
 
   private readonly initialization = signal<'pending' | 'done' | 'failed'>('pending');
   private ready?: Promise<void>;
@@ -98,6 +99,9 @@ export class Auth {
     const tenant = this.user()?.tenant;
     return tenant !== undefined && tenant !== this.tenant.id;
   });
+
+  /** Whether the user may bid here: has the role, and belongs to this auction house. */
+  readonly mayBid = computed(() => mayBidAt(this.tenant.id, this.user()));
 
   /**
    * Initializes Keycloak once, without blocking the app. Signs in silently if a Keycloak session exists, but never
@@ -138,6 +142,14 @@ export class Auth {
     return this.user()?.roles.includes(role) ?? false;
   }
 
+  /**
+   * Whether the user has done nothing for as long as a session may be idle. Every call with a token refreshes it, so
+   * a page that asks by itself must stop then, or an unattended tab would keep the session alive.
+   */
+  isIdle(): boolean {
+    return !this.activity.isActive(SESSION_IDLE_TIMEOUT_MS);
+  }
+
   /** Opens Keycloak's sign-in page and comes back to `returnPath` (default: the current page). */
   signIn(returnPath = window.location.pathname + window.location.search): Promise<void> {
     return this.keycloak.login({ redirectUri: window.location.origin + returnPath });
@@ -147,6 +159,10 @@ export class Auth {
   signOut(): Promise<void> {
     return this.keycloak.logout({ redirectUri: `${window.location.origin}/` });
   }
+}
+
+export function mayBidAt(tenant: string, user: UserProfile | null): boolean {
+  return user !== null && user.tenant === tenant && user.roles.includes('bidder');
 }
 
 export function toUserProfile(token: KeycloakTokenParsed | undefined): UserProfile {

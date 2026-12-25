@@ -63,6 +63,7 @@ To try another tenant locally, change `localTenant` in `public/config.json` and 
 | `/drazbe/:id` | One auction, live: price, time left, bidding, history of bids, the item's description ([below](#auction-page)) | REST and SSE of auction-service, GraphQL `item` |
 | `/katalog` | Catalog: search by title, filter by category and status, 20 items a page | GraphQL `items`, `categories` |
 | `/katalog/:id` | Item: description, category, status; price and time left while in an auction | GraphQL `item`; while in an auction also `GET /auction/api/v1/auctions?itemId=…&size=1` |
+| `/moje-ponudbe` | Auctions the signed-in bidder has bid on: whether they lead or won, their maximum, price and time left (the latest 100); asked again every 15 s while one is running and somebody looks | `GET /auction/api/v1/my-bids` |
 | `/racun` | Account of the signed-in user | Keycloak token |
 
 The catalog keeps its filter in the URL (`?q=golf&kategorija=VEHICLES&stanje=SOLD&stran=2`), so a search can be
@@ -104,12 +105,13 @@ the catalog. The bearer token is not sent to `/catalog/graphql`: the catalog is 
 - **Token.** The access token is attached only to the app's own API calls, relative URLs under `/catalog/api/` and
   `/auction/api/`; never to any other address. It is refreshed shortly before a call when needed, and when it
   expires while the user is active. After 30 minutes without activity (the realm's idle timeout) the app stops
-  refreshing; the user stays on the page and the next call that needs a token finds the session gone.
+  refreshing; the user stays on the page and the next call that needs a token finds the session gone. `/moje-ponudbe`, which asks by itself, stops then too
+  (`Auth.isIdle()`); the auction page asks only after somebody's bid.
 - **Tenant.** The token's `tenant` claim must match the host's tenant; the services refuse the calls otherwise. The
   app shows a notice when a user of another auction house (or one without a house) signs in, instead of failing
   later.
 - **Roles** (`bidder`, `seller`, `moderator`, `tenant-admin`) are read from `realm_access.roles` and shown on the
-  account page. `Auth.hasRole()` is for hiding actions the user cannot take; the services enforce them.
+  account page. `Auth.hasRole()` and `Auth.mayBid()` are for hiding actions the user cannot take; the services enforce them.
 
 The tokens are kept in memory only; keycloak-js uses `localStorage` just for the short-lived state of a sign-in
 redirect (PKCE verifier, nonce).
@@ -277,7 +279,7 @@ src/app
 ├── shared          Components used by several pages (pager)
 ├── app.ts          Shell: header, navigation, sign-in and sign-out
 ├── app.config.ts   Providers
-└── app.routes.ts   Routes (/, /drazbe/:id, /katalog, /katalog/:id, /racun)
+└── app.routes.ts   Routes (/, /drazbe/:id, /katalog, /katalog/:id, /moje-ponudbe, /racun)
 public              Static files: config.json, silent-check-sso.html
 docker              Dockerfile and nginx configuration
 helm/auction-web    Helm chart

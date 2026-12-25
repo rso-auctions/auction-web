@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth/auth';
 import { TENANT } from './core/tenant/tenant';
@@ -23,8 +23,8 @@ import { TENANT } from './core/tenant/tenant';
           {{ tenant.name }}
         </a>
 
-        <nav aria-label="Glavni meni" class="flex gap-6 text-[0.9375rem]">
-          @for (link of links; track link.path) {
+        <nav aria-label="Glavni meni" class="flex flex-wrap gap-x-6 gap-y-1 text-[0.9375rem]">
+          @for (link of links(); track link.path) {
             <a
               [routerLink]="link.path"
               routerLinkActive="text-ink! decoration-accent-ink underline decoration-2 underline-offset-8"
@@ -91,11 +91,12 @@ export class App {
   protected readonly auth = inject(Auth);
   protected readonly tenant = inject(TENANT);
 
-  protected readonly links = [
+  protected readonly links = computed(() => [
     { path: '/', label: 'Dražbe' },
     { path: '/katalog', label: 'Katalog' },
+    ...(this.auth.mayBid() ? [{ path: '/moje-ponudbe', label: 'Moje ponudbe' }] : []),
     { path: '/racun', label: 'Moj račun' },
-  ];
+  ]);
 
   protected initials(): string {
     const name = this.auth.user()?.name ?? '';
