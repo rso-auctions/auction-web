@@ -11,6 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
 import { Clock, formatRemaining } from '../../core/time/clock';
+import { AccessNotice } from '../../shared/access-notice';
 import { AuctionsApi, MyBid } from './auctions.api';
 
 /** How often the page asks again; the price of every auction live, over streams, is for the auction's own page. */
@@ -27,26 +28,15 @@ interface BidRow extends MyBid {
 
 @Component({
   selector: 'app-my-bids-page',
-  imports: [CurrencyPipe, DatePipe, RouterLink],
+  imports: [AccessNotice, CurrencyPipe, DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="type-wide pt-12 pb-8 text-2xl sm:pt-16 sm:text-3xl">Moje ponudbe</h1>
 
-    <!-- The session can end while the page is open: that says nothing about what the account may do. -->
-    @if (auth.status() === 'signed-out') {
-      <p class="max-w-xl text-slate">Niste več prijavljeni. Za ogled svojih ponudb se prijavite.</p>
-      <button type="button" class="button button-primary mt-6" (click)="auth.signIn()">
-        Prijava
-      </button>
-    } @else if (auth.status() === 'unavailable') {
-      <p class="max-w-xl text-slate">
-        Prijava trenutno ni mogoča, zato vaših ponudb ne moremo prikazati. Poskusite znova čez
-        minuto.
-      </p>
-    } @else if (auth.status() === 'signed-in' && !auth.mayBid()) {
-      <p class="max-w-xl text-slate">
-        Vaš račun na tej dražbeni hiši ne more licitirati, zato ponudb tukaj ni.
-      </p>
+    @if (!auth.mayBid()) {
+      <app-access-notice
+        refusal="Vaš račun na tej dražbeni hiši ne more licitirati, zato ponudb tukaj ni."
+      />
     } @else if (failed() && !bids()) {
       <div role="alert" class="rounded-lg border border-rule bg-surface p-6">
         <p class="font-semibold text-danger">Vaših ponudb ni bilo mogoče naložiti.</p>

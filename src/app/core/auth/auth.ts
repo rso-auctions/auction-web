@@ -101,7 +101,9 @@ export class Auth {
   });
 
   /** Whether the user may bid here: has the role, and belongs to this auction house. */
-  readonly mayBid = computed(() => mayBidAt(this.tenant.id, this.user()));
+  readonly mayBid = computed(() => mayActAt(this.tenant.id, this.user(), 'bidder'));
+  /** The same for listing items and putting them up for auction. */
+  readonly maySell = computed(() => mayActAt(this.tenant.id, this.user(), 'seller'));
 
   /**
    * Initializes Keycloak once, without blocking the app. Signs in silently if a Keycloak session exists, but never
@@ -161,8 +163,8 @@ export class Auth {
   }
 }
 
-export function mayBidAt(tenant: string, user: UserProfile | null): boolean {
-  return user !== null && user.tenant === tenant && user.roles.includes('bidder');
+export function mayActAt(tenant: string, user: UserProfile | null, role: Role): boolean {
+  return user !== null && user.tenant === tenant && user.roles.includes(role);
 }
 
 export function toUserProfile(token: KeycloakTokenParsed | undefined): UserProfile {

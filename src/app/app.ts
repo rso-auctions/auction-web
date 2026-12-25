@@ -95,6 +95,7 @@ export class App {
     { path: '/', label: 'Dražbe' },
     { path: '/katalog', label: 'Katalog' },
     ...(this.auth.mayBid() ? [{ path: '/moje-ponudbe', label: 'Moje ponudbe' }] : []),
+    ...(this.auth.maySell() ? [{ path: '/moji-predmeti', label: 'Moji predmeti' }] : []),
     { path: '/racun', label: 'Moj račun' },
   ]);
 

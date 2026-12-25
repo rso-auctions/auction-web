@@ -53,6 +53,26 @@ export interface MyBid {
   lastBidAt: string;
 }
 
+/** The house's rules a form needs before sending: GET /auction/api/v1/rules. They can change while the app is open. */
+export interface AuctionRules {
+  currency: string;
+  /** ISO 8601 durations, for example PT1H. */
+  minDuration: string;
+  maxDuration: string;
+  /** Whether the house accepts new auctions now. */
+  schedulingEnabled: boolean;
+}
+
+/** auction-service: POST /auction/api/v1/auctions. */
+export interface NewAuction {
+  itemId: string;
+  startingPrice: number;
+  /** Hidden minimum for a sale; null: the highest bid always wins. */
+  reservePrice: number | null;
+  /** ISO 8601; how far from now is in the house's rules. */
+  endsAt: string;
+}
+
 /** auction-service: GET /auction/api/v1/auctions. */
 export interface AuctionPage {
   items: AuctionSummary[];
@@ -121,6 +141,15 @@ export class AuctionsApi {
         maxAmount,
       }),
     );
+  }
+
+  rules() {
+    return httpResource<AuctionRules>(() => '/auction/api/v1/rules');
+  }
+
+  /** Puts an approved item of the signed-in seller up for auction, starting now. */
+  schedule(auction: NewAuction): Promise<AuctionSummary> {
+    return firstValueFrom(this.http.post<AuctionSummary>('/auction/api/v1/auctions', auction));
   }
 
   /** The latest auction of an item, a running or scheduled one before ended ones; no request without an item. */

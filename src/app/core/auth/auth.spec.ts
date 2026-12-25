@@ -1,6 +1,6 @@
-import { mayBidAt, toUserProfile, UserProfile } from './auth';
+import { mayActAt, toUserProfile, UserProfile } from './auth';
 
-describe('mayBidAt', () => {
+describe('mayActAt', () => {
   const user = (overrides: Partial<UserProfile>): UserProfile => ({
     username: 'ana',
     name: 'Ana',
@@ -11,11 +11,12 @@ describe('mayBidAt', () => {
   });
 
   it('needs the role and the same auction house', () => {
-    expect(mayBidAt('avto', user({}))).toBe(true);
-    expect(mayBidAt('avto', user({ roles: ['seller'] }))).toBe(false);
-    expect(mayBidAt('avto', user({ tenant: 'tech' }))).toBe(false);
-    expect(mayBidAt('avto', user({ tenant: null }))).toBe(false);
-    expect(mayBidAt('avto', null)).toBe(false);
+    expect(mayActAt('avto', user({}), 'bidder')).toBe(true);
+    expect(mayActAt('avto', user({ roles: ['seller'] }), 'bidder')).toBe(false);
+    expect(mayActAt('avto', user({ tenant: 'tech' }), 'bidder')).toBe(false);
+    expect(mayActAt('avto', user({ tenant: null }), 'bidder')).toBe(false);
+    expect(mayActAt('avto', null, 'bidder')).toBe(false);
+    expect(mayActAt('avto', user({}), 'seller')).toBe(false);
   });
 });
 
