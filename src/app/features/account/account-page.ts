@@ -63,7 +63,9 @@ const ROLE_DESCRIPTIONS: Record<Role, { name: string; description: string }> = {
       }
       @case ('unavailable') {
         <section aria-labelledby="account-heading" class="max-w-xl pt-12 sm:pt-20">
-          <h1 id="account-heading" class="type-wide text-2xl sm:text-3xl">Prijava trenutno ni mogoča</h1>
+          <h1 id="account-heading" class="type-wide text-2xl sm:text-3xl">
+            Prijava trenutno ni mogoča
+          </h1>
           <p class="mt-4 text-lg text-slate">
             Strežnik za prijavo se ne odziva, zato vašega računa ne moremo prikazati. Dražbe lahko
             še vedno pregledujete. Osvežite stran čez nekaj minut.
