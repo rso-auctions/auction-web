@@ -10,7 +10,9 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CatalogApi, CatalogFilter, CatalogPage as Page, CatalogStatus } from './catalog.api';
+import { keepPrevious } from '../../core/http/keep-previous';
+import { Pager } from '../../shared/pager';
+import { CatalogApi, CatalogFilter, CatalogStatus } from './catalog.api';
 import { STATUS_LABELS } from './catalog-status';
 
 const STATUSES: CatalogStatus[] = ['APPROVED', 'IN_AUCTION', 'SOLD'];
@@ -40,7 +42,7 @@ export function itemCount(n: number): string {
  */
 @Component({
   selector: 'app-catalog-page',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="catalog-heading" class="pt-12 pb-10 sm:pt-20">
@@ -183,29 +185,11 @@ export function itemCount(n: number): string {
               }
             </ol>
 
-            @if (result.totalPages > 1) {
-              <nav aria-label="Strani" class="mt-8 flex items-center gap-4">
-                <button
-                  type="button"
-                  class="button button-quiet"
-                  [disabled]="result.page === 0"
-                  (click)="go({ stran: result.page })"
-                >
-                  Prejšnja stran
-                </button>
-                <span class="text-slate"
-                  >Stran {{ result.page + 1 }} od {{ result.totalPages }}</span
-                >
-                <button
-                  type="button"
-                  class="button button-quiet"
-                  [disabled]="!result.hasNext"
-                  (click)="go({ stran: result.page + 2 })"
-                >
-                  Naslednja stran
-                </button>
-              </nav>
-            }
+            <app-pager
+              [page]="result.page"
+              [totalPages]="result.totalPages"
+              (go)="go({ stran: $event })"
+            />
           }
         } @else if (items.error()) {
           <div role="alert" class="rounded-lg border border-rule bg-surface p-6">
@@ -284,20 +268,8 @@ export default class CatalogPage implements OnDestroy {
 
   protected readonly items = this.api.items(this.filter);
 
-  /**
-   * The page on screen. While a new search loads, httpResource has no value; the previous result stays (dimmed)
-   * instead of the list disappearing on every keystroke. After an error there is nothing to show.
-   */
-  protected readonly shown = linkedSignal<
-    { page: Page | undefined; loading: boolean },
-    Page | undefined
-  >({
-    source: () => ({
-      page: this.items.hasValue() ? this.items.value() : undefined,
-      loading: this.items.isLoading(),
-    }),
-    computation: (now, previous) => now.page ?? (now.loading ? previous?.value : undefined),
-  });
+  /** The page on screen: the previous result stays, dimmed, while a new one loads. */
+  protected readonly shown = keepPrevious(this.items);
 
   /** The results heading, also what a screen reader announces after each search. */
   protected readonly summary = computed(() => {

@@ -7,7 +7,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TENANT } from '../../core/tenant/tenant';
 import AuctionsPage from './auctions-page';
-import { AuctionSummary } from './auctions.api';
+import { AuctionPage, AuctionSummary } from './auctions.api';
 
 describe('AuctionsPage', () => {
   let fixture: ComponentFixture<AuctionsPage>;
@@ -19,9 +19,21 @@ describe('AuctionsPage', () => {
     itemId: crypto.randomUUID(),
     title: 'Volkswagen Golf 1.6 TDI, 2014',
     status: 'ACTIVE',
+    outcome: null,
     currentPrice: 4500,
     currency: 'EUR',
     endsAt: inMinutes(42),
+    ...overrides,
+  });
+
+  const LIST = (request: { url: string }) => request.url === '/auction/api/v1/auctions';
+  const asPage = (items: AuctionSummary[], overrides: Partial<AuctionPage> = {}): AuctionPage => ({
+    items,
+    page: 0,
+    size: 20,
+    totalCount: items.length,
+    totalPages: items.length > 0 ? 1 : 0,
+    hasNext: false,
     ...overrides,
   });
 
@@ -49,11 +61,11 @@ describe('AuctionsPage', () => {
     auctions: AuctionSummary[] | 'error',
     categories = [] as { name: string }[],
   ) {
-    const auctionsRequest = http.expectOne('/auction/api/v1/auctions');
+    const auctionsRequest = http.expectOne(LIST);
     if (auctions === 'error') {
       auctionsRequest.flush(null, { status: 503, statusText: 'Service Unavailable' });
     } else {
-      auctionsRequest.flush(auctions);
+      auctionsRequest.flush(asPage(auctions));
     }
     http.expectOne('/catalog/api/v1/categories').flush(categories);
     await fixture.whenStable();
@@ -117,6 +129,41 @@ describe('AuctionsPage', () => {
     );
     (page.querySelector('[role="alert"] button') as HTMLButtonElement).click();
     TestBed.tick();
-    http.expectOne('/auction/api/v1/auctions').flush([]);
+    http.expectOne(LIST).flush(asPage([]));
+  });
+
+  it('shows neither the house name nor a message before the first answer', async () => {
+    expect(fixture.nativeElement.querySelector('h1.type-wide')).toBeNull();
+    await respond([auction({})]);
+  });
+
+  it('keeps the page on screen while the next one loads, and features nothing there', async () => {
+    http
+      .expectOne(LIST)
+      .flush(
+        asPage([auction({ title: 'Prva' })], { totalCount: 21, totalPages: 2, hasNext: true }),
+      );
+    http.expectOne('/catalog/api/v1/categories').flush([]);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('Stran 1 od 2');
+
+    fixture.componentRef.setInput('stran', '2');
+    TestBed.tick();
+    const request = http.expectOne(LIST);
+    expect(request.request.params.get('page')).toBe('1');
+    expect(page.querySelector('li')?.textContent).toContain('Prva');
+
+    request.flush(
+      asPage([auction({ title: 'Druga', status: 'ENDED', outcome: 'SOLD' })], {
+        page: 1,
+        totalCount: 21,
+        totalPages: 2,
+      }),
+    );
+    await fixture.whenStable();
+    expect(page.querySelector('h1')?.textContent).toContain('Avto dražbe');
+    expect(page.querySelector('li')?.textContent).toContain('Druga');
+    expect(page.querySelector('li')?.textContent).toContain('Prodano');
   });
 });

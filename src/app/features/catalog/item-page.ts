@@ -120,7 +120,13 @@ export default class ItemPage {
   private readonly location = inject(Location);
   protected readonly labels = STATUS_LABELS;
   protected readonly item = inject(CatalogApi).item(this.id);
-  private readonly auctions = inject(AuctionsApi).auctions();
+  /** Asked only for an item in an auction. */
+  private readonly auctions = inject(AuctionsApi).auctionOfItem(
+    computed(() => {
+      const lot = this.item.hasValue() ? this.item.value() : null;
+      return lot?.status === 'IN_AUCTION' ? lot.id : undefined;
+    }),
+  );
 
   constructor() {
     // The route's title is a generic "Predmet"; once the item is known, the tab shows its title.
@@ -148,14 +154,8 @@ export default class ItemPage {
 
   /** The item's scheduled or running auction, if auction-service knows one; nothing if it is down. */
   protected readonly auction = computed(() => {
-    const lot = this.item.hasValue() ? this.item.value() : null;
-    if (lot?.status !== 'IN_AUCTION' || !this.auctions.hasValue()) {
-      return null;
-    }
-    const auction = this.auctions
-      .value()
-      .find((a) => a.itemId === lot.id && (a.status === 'ACTIVE' || a.status === 'SCHEDULED'));
-    if (!auction) {
+    const auction = this.auctions.hasValue() ? this.auctions.value().items[0] : undefined;
+    if (auction?.status !== 'ACTIVE' && auction?.status !== 'SCHEDULED') {
       return null;
     }
     return {

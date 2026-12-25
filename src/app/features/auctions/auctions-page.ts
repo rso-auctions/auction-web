@@ -1,9 +1,18 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  numberAttribute,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { keepPrevious } from '../../core/http/keep-previous';
 import { Clock, formatRemaining, formatRemainingInDays } from '../../core/time/clock';
 import { TENANT } from '../../core/tenant/tenant';
-import { AuctionStatus, AuctionsApi, AuctionSummary } from './auctions.api';
+import { Pager } from '../../shared/pager';
+import { AuctionOutcome, AuctionStatus, AuctionsApi, AuctionSummary } from './auctions.api';
 
 /** Below this, a running auction is "ending soon" and its countdown turns amber. */
 const ENDING_SOON_MS = 60 * 60_000;
@@ -13,6 +22,15 @@ const STATUS_LABELS: Record<AuctionStatus, string> = {
   SCHEDULED: 'Načrtovana',
   ENDED: 'Končana',
   CANCELLED: 'Preklicana',
+};
+
+/** auction-service's highest page number. */
+const MAX_PAGE = 10_000;
+
+const OUTCOME_LABELS: Record<AuctionOutcome, string> = {
+  SOLD: 'Prodano',
+  RESERVE_NOT_MET: 'Neprodano',
+  NO_BIDS: 'Brez ponudb',
 };
 
 interface AuctionRow extends AuctionSummary {
@@ -25,7 +43,7 @@ interface AuctionRow extends AuctionSummary {
 
 @Component({
   selector: 'app-auctions-page',
-  imports: [CurrencyPipe, DatePipe, RouterLink],
+  imports: [CurrencyPipe, DatePipe, Pager, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="lot-heading" class="pt-12 pb-6 sm:pt-20 sm:pb-8">
@@ -59,11 +77,19 @@ interface AuctionRow extends AuctionSummary {
               </dd>
             </div>
           </dl>
-          <a [routerLink]="['/katalog', lot.itemId]" class="button button-primary mt-8">Odpri dražbo</a>
+          <a [routerLink]="['/katalog', lot.itemId]" class="button button-primary mt-8"
+            >Odpri dražbo</a
+          >
         </div>
+      } @else if (!shown() && auctions.isLoading()) {
+        <!-- Keeps the place of the featured auction, so nothing else flashes there before the first answer. -->
+        <h1 id="lot-heading" class="sr-only">{{ tenant.name }}</h1>
+        @if (firstPage()) {
+          <div class="min-h-80 rounded-2xl border border-rule bg-surface" aria-hidden="true"></div>
+        }
       } @else {
         <h1 id="lot-heading" class="type-wide text-2xl sm:text-3xl">{{ tenant.name }}</h1>
-        @if (rows().length > 0) {
+        @if (firstPage() && rows().length > 0) {
           <p class="mt-6 max-w-xl text-lg text-slate">
             Trenutno ni nobene dražbe v teku. Ko se katera začne, jo boste videli tukaj.
           </p>
@@ -77,10 +103,18 @@ interface AuctionRow extends AuctionSummary {
       </p>
     }
 
-    <section aria-labelledby="all-heading">
+    <section aria-labelledby="all-heading" [attr.aria-busy]="auctions.isLoading()">
       <h2 id="all-heading" class="type-wide mb-4 text-xl">Vse dražbe</h2>
 
-      @if (auctions.isLoading()) {
+      <p class="sr-only" aria-live="polite">
+        @if (shown(); as result) {
+          @if (result.totalPages > 1 && !auctions.isLoading()) {
+            Prikazana je stran {{ result.page + 1 }} od {{ result.totalPages }}.
+          }
+        }
+      </p>
+
+      @if (!shown() && auctions.isLoading()) {
         <p class="py-8 text-slate">Nalagam dražbe …</p>
       } @else if (auctions.error()) {
         <div role="alert" class="rounded-lg border border-rule bg-surface p-6">
@@ -92,13 +126,21 @@ interface AuctionRow extends AuctionSummary {
             Poskusi znova
           </button>
         </div>
+      } @else if (rows().length === 0 && !firstPage()) {
+        <p class="py-8 text-slate">
+          Te strani ni.
+          <a routerLink="/" class="button button-quiet ml-1">Na prvo stran</a>
+        </p>
       } @else if (rows().length === 0) {
         <p class="py-8 text-slate">
           Ta dražbena hiša še nima nobene dražbe. Prodajalci jih bodo dodali, ko bodo njihovi oglasi
           odobreni.
         </p>
       } @else {
-        <ol class="divide-y divide-rule border-y border-rule">
+        <ol
+          class="divide-y divide-rule border-y border-rule transition-opacity"
+          [class.opacity-50]="auctions.isLoading()"
+        >
           @for (row of rows(); track row.id) {
             <li
               class="grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1 py-4 sm:grid-cols-[1fr_8rem_10rem_8rem]"
@@ -136,27 +178,41 @@ interface AuctionRow extends AuctionSummary {
             </li>
           }
         </ol>
+        @if (shown(); as result) {
+          <app-pager [page]="result.page" [totalPages]="result.totalPages" (go)="go($event)" />
+        }
       }
     </section>
   `,
 })
 export default class AuctionsPage {
+  /** Query parameter, one-based as people count pages; a missing one arrives as undefined. */
+  readonly stran = input(1, { transform: (value: unknown) => numberAttribute(value, 1) });
+
   protected readonly tenant = inject(TENANT);
+  private readonly router = inject(Router);
   private readonly clock = inject(Clock);
   private readonly api = inject(AuctionsApi);
 
-  protected readonly auctions = this.api.auctions();
+  private readonly page = computed(() =>
+    Math.min(Math.max(Math.trunc(this.stran()) - 1, 0), MAX_PAGE),
+  );
+  protected readonly auctions = this.api.auctions(this.page);
+  /** The page on screen: the previous one stays, dimmed, while the next loads. */
+  protected readonly shown = keepPrevious(this.auctions);
+  protected readonly firstPage = computed(() => (this.shown()?.page ?? this.page()) === 0);
   private readonly categories = this.api.categories();
 
   protected readonly rows = computed<AuctionRow[]>(() => {
     const now = this.clock.now();
-    // value() throws while the resource is in an error state.
-    const auctions = this.auctions.hasValue() ? this.auctions.value() : [];
-    return auctions.map((auction) => {
+    return (this.shown()?.items ?? []).map((auction) => {
       const left = Date.parse(auction.endsAt) - now;
       return {
         ...auction,
-        statusLabel: STATUS_LABELS[auction.status] ?? auction.status,
+        statusLabel:
+          (auction.outcome && OUTCOME_LABELS[auction.outcome]) ??
+          STATUS_LABELS[auction.status] ??
+          auction.status,
         remaining: auction.status === 'ACTIVE' ? formatRemaining(left) : null,
         remainingInDays: auction.status === 'ACTIVE' ? formatRemainingInDays(left) : null,
         endingSoon: auction.status === 'ACTIVE' && left > 0 && left < ENDING_SOON_MS,
@@ -166,10 +222,12 @@ export default class AuctionsPage {
 
   /**
    * The running auction that ends first (the list comes sorted with running auctions first, soonest end first). One
-   * whose end has passed is left out: it is closing, not ending soon.
+   * whose end has passed is left out: it is closing, not ending soon. Later pages feature nothing.
    */
-  protected readonly featured = computed(
-    () => this.rows().find((row) => row.status === 'ACTIVE' && row.remaining !== null) ?? null,
+  protected readonly featured = computed(() =>
+    this.firstPage()
+      ? (this.rows().find((row) => row.status === 'ACTIVE' && row.remaining !== null) ?? null)
+      : null,
   );
 
   /** "Dražimo v kategorijah Vozila, Elektronika in Umetnine"; nothing if catalog-service has none or is down. */
@@ -186,4 +244,8 @@ export default class AuctionsPage {
       list: `${names.slice(0, -1).join(', ')} in ${names.at(-1)}`,
     };
   });
+
+  protected go(stran: number): void {
+    void this.router.navigate([], { queryParams: { stran: stran > 1 ? stran : null } });
+  }
 }

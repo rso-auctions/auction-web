@@ -59,9 +59,9 @@ To try another tenant locally, change `localTenant` in `public/config.json` and 
 
 | Path | Page | Data |
 | --- | --- | --- |
-| `/` | Auctions: the running auction that ends first, then all auctions; titles link to the item | `GET /auction/api/v1/auctions`, `GET /catalog/api/v1/categories` |
+| `/?stran=2` | Auctions, 20 per page: the running auction that ends first (on page one), then all of them; titles link to the item | `GET /auction/api/v1/auctions?page=…&size=20`, `GET /catalog/api/v1/categories` |
 | `/katalog` | Catalog: search by title, filter by category and status, 20 items a page | GraphQL `items`, `categories` |
-| `/katalog/:id` | Item: description, category, status; price and time left while in an auction | GraphQL `item`, plus the auction list |
+| `/katalog/:id` | Item: description, category, status; price and time left while in an auction | GraphQL `item`; while in an auction also `GET /auction/api/v1/auctions?itemId=…&size=1` |
 | `/racun` | Account of the signed-in user | Keycloak token |
 
 The catalog keeps its filter in the URL (`?q=golf&kategorija=VEHICLES&stanje=SOLD&stran=2`), so a search can be
