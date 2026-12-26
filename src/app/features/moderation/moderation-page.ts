@@ -16,7 +16,14 @@ import { Auth } from '../../core/auth/auth';
 import { AccessNotice } from '../../shared/access-notice';
 import { keepText, takeKeptText } from '../../shared/kept-text';
 import { AuctionsApi } from '../auctions/auctions.api';
-import { describeItemError, isConflict, isUnclear, Item, ItemsApi } from '../items/items.api';
+import {
+  describeItemError,
+  isConflict,
+  isUnclear,
+  Item,
+  ItemsApi,
+  PhotoCheck,
+} from '../items/items.api';
 import { Photo } from '../../shared/photo';
 
 /** The moderator's queue: every item in full, with the two possible decisions. */
@@ -73,6 +80,14 @@ import { Photo } from '../../shared/photo';
               </p>
               @if (item.photoUrl) {
                 <app-photo [src]="item.photoUrl" [alt]="item.title" class="mt-3 h-72 max-w-prose" />
+              }
+              @if (item.photoCheck; as check) {
+                <p
+                  class="mt-2 max-w-prose text-sm"
+                  [class]="check.status === 'FLAGGED' ? 'font-semibold text-danger' : 'text-slate'"
+                >
+                  {{ describeCheck(check) }}
+                </p>
               }
               @if (item.description) {
                 <p class="mt-3 max-w-prose whitespace-pre-line">{{ item.description }}</p>
@@ -178,6 +193,8 @@ export default class ModerationPage {
     computation: (now, previous) => now ?? previous?.value,
   });
 
+  protected readonly describeCheck = describeCheck;
+
   protected readonly done = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   private readonly busy = signal(false);
@@ -274,6 +291,29 @@ export default class ModerationPage {
       this.busy.set(false);
       this.outcome()?.nativeElement.focus();
     }
+  }
+}
+
+const CONCERNS: Record<string, string> = {
+  HATE: 'sovražna vsebina',
+  SELF_HARM: 'samopoškodovanje',
+  SEXUAL: 'spolna vsebina',
+  VIOLENCE: 'nasilje',
+};
+
+/** The check only points something out; the decision stays with the moderator. */
+function describeCheck({ status, concerns }: PhotoCheck): string {
+  switch (status) {
+    case 'IN_PROGRESS':
+      return 'Samodejni pregled fotografije še poteka. Osvežite seznam čez nekaj sekund.';
+    case 'CLEAR':
+      return 'Samodejni pregled na fotografiji ni našel spornega.';
+    case 'FLAGGED': {
+      const found = concerns.map((concern) => CONCERNS[concern] ?? 'druga sporna vsebina');
+      return `Samodejni pregled opozarja: ${found.join(', ')}. Dobro si oglejte fotografijo.`;
+    }
+    case 'NOT_CHECKED':
+      return 'Fotografija ni bila samodejno pregledana.';
   }
 }
 

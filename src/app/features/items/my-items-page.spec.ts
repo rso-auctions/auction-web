@@ -24,6 +24,7 @@ describe('MyItemsPage', () => {
     submittedAt: null,
     thumbnailUrl: null,
     photoUrl: null,
+    photoCheck: null,
     updatedAt: '2026-12-20T10:00:00Z',
     version: 3,
     ...overrides,

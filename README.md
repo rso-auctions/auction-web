@@ -66,7 +66,7 @@ To try another tenant locally, change `localTenant` in `public/config.json` and 
 | `/moji-predmeti` | The seller's items by status, with what can be done: submit for review, withdraw, correct, delete, put up for auction | `GET /catalog/api/v1/me/items`, `POST …/items/{id}/submit`, `…/withdraw`, `DELETE …/items/{id}` |
 | `/moji-predmeti/nov`, `/moji-predmeti/:id` | A new item, or changes to a draft or a rejected one (with the moderator's reason) | `POST`, `GET`, `PUT /catalog/api/v1/items…`, `POST …/submit`, `GET /catalog/api/v1/categories` |
 | `/moji-predmeti/:id/drazba` | Puts an approved item up for auction, starting now | `GET /auction/api/v1/rules`, `POST /auction/api/v1/auctions` |
-| `/pregled` | The moderator's queue, longest waiting first: approve an item, or reject it with a reason that the seller sees | `GET /catalog/api/v1/moderation/items`, `POST …/{id}/approve`, `POST …/{id}/reject`, `GET /catalog/api/v1/categories` |
+| `/pregled` | The moderator's queue, longest waiting first: approve an item, or reject it with a reason that the seller sees. Next to the photo it says what the automatic check found | `GET /catalog/api/v1/moderation/items`, `POST …/{id}/approve`, `POST …/{id}/reject`, `GET /catalog/api/v1/categories` |
 | `/racun` | Account of the signed-in user | Keycloak token |
 
 The catalog keeps its filter in the URL (`?q=golf&kategorija=VEHICLES&stanje=SOLD&stran=2`), so a search can be

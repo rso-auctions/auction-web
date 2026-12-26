@@ -26,6 +26,7 @@ describe('ModerationPage', () => {
     submittedAt: '2026-12-20T10:00:00Z',
     thumbnailUrl: null,
     photoUrl: null,
+    photoCheck: null,
     updatedAt: '2026-12-20T10:00:00Z',
     version: 1,
   });
@@ -84,6 +85,22 @@ describe('ModerationPage', () => {
     http.expectOne(QUEUE).flush(items);
     await settle();
   }
+
+  it('passes on what the automatic check found, and still lets the moderator decide', async () => {
+    const photo = { photoUrl: '/catalog/photo' };
+    await open([
+      item('a', 'Brez fotografije'),
+      { ...item('b', 'Nož'), ...photo, photoCheck: { status: 'FLAGGED', concerns: ['VIOLENCE'] } },
+      { ...item('c', 'Golf'), ...photo, photoCheck: { status: 'CLEAR', concerns: [] } },
+      { ...item('d', 'Vespa'), ...photo, photoCheck: { status: 'NOT_CHECKED', concerns: [] } },
+    ]);
+    const texts = [...page().querySelectorAll('article')].map((article) => article.textContent);
+    expect(texts[0]).not.toContain('Samodejni');
+    expect(texts[1]).toContain('Samodejni pregled opozarja: nasilje.');
+    expect(texts[2]).toContain('ni našel spornega');
+    expect(texts[3]).toContain('ni bila samodejno pregledana');
+    expect(button('Odobri: Nož').disabled).toBe(false);
+  });
 
   it('approves the version on screen and takes the item off the list', async () => {
     await open([item('a', 'Golf'), item('b', 'Vespa')]);

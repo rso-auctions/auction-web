@@ -5,6 +5,13 @@ import { firstValueFrom } from 'rxjs';
 export type ItemStatus =
   'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'IN_AUCTION' | 'SOLD';
 
+/** What the automatic check found in the photo: a hint for the moderator, not a decision. */
+export interface PhotoCheck {
+  status: 'IN_PROGRESS' | 'CLEAR' | 'FLAGGED' | 'NOT_CHECKED';
+  /** HATE, SELF_HARM, SEXUAL, VIOLENCE, OTHER; empty unless flagged. */
+  concerns: string[];
+}
+
 /** An item as its seller and the moderators see it: catalog-service, REST. */
 export interface Item {
   id: string;
@@ -16,6 +23,8 @@ export interface Item {
   /** 400 and 1600 pixels; null without a photo. Ready a few seconds after the upload, see Photo. */
   thumbnailUrl: string | null;
   photoUrl: string | null;
+  /** Only in the moderation queue; null without a photo. */
+  photoCheck: PhotoCheck | null;
   /** What the moderator wants changed; kept while the item is corrected. */
   rejectionReason: string | null;
   /** When it was last sent to the moderators; null before that. */
