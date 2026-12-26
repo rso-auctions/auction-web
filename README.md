@@ -274,7 +274,7 @@ One-time setup for this repository, as for the services:
 | trust between GitHub and Azure | a federated credential `auction-web-prod` on `github-deployer`, subject `repo:rso-auctions@346349661/auction-web@<repository id>:environment:prod` (GitHub's ID-based form, as for the services; the id: `gh api repos/rso-auctions/auction-web --jq .id`) |
 
 The app on AKS needs the gateway's base domain (`values/edge-aks.yaml` in platform) and the tenant hosts in the
-realm's client `auction-web`; both come with the domain.
+realm's client `auction-web` (`values/keycloak-aks.yaml` there).
 
 ## Design
 
